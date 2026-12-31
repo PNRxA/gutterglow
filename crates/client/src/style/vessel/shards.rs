@@ -11,7 +11,11 @@ use std::collections::BTreeMap;
 const PLATE: f32 = 5.6;
 
 fn pcg(c: [i32; 3]) -> [f32; 3] {
-    let mut v = c.map(|x| ((x + 1000) as u32).wrapping_mul(1_664_525).wrapping_add(1_013_904_223));
+    let mut v = c.map(|x| {
+        ((x + 1000) as u32)
+            .wrapping_mul(1_664_525)
+            .wrapping_add(1_013_904_223)
+    });
     let mix = |v: &mut [u32; 3]| {
         v[0] = v[0].wrapping_add(v[1].wrapping_mul(v[2]));
         v[1] = v[1].wrapping_add(v[2].wrapping_mul(v[0]));
@@ -97,7 +101,18 @@ fn piece(p: &Plate, pos: &[Vec3], nrm: &[Vec3]) -> Piece {
 
 /// Draws one plate moved, turned and scaled about its middle.
 #[allow(clippy::too_many_arguments)]
-fn draw(o: &mut Tris, p: &Plate, pos: &[Vec3], nrm: &[Vec3], c: &Piece, at: Vec3, q: Quat, s: f32, light: [f32; 3], heat: f32) {
+fn draw(
+    o: &mut Tris,
+    p: &Plate,
+    pos: &[Vec3],
+    nrm: &[Vec3],
+    c: &Piece,
+    at: Vec3,
+    q: Quat,
+    s: f32,
+    light: [f32; 3],
+    heat: f32,
+) {
     let seed = p.id[1];
     for t in &p.tris {
         let k: Vec<i32> = t
@@ -118,7 +133,17 @@ fn draw(o: &mut Tris, p: &Plate, pos: &[Vec3], nrm: &[Vec3], c: &Piece, at: Vec3
 }
 
 /// Plates that the pressure has lifted off a body; `pos` and `nrm` in the world.
-pub fn lift(o: &mut Tris, plates: &[Plate], pos: &[Vec3], nrm: &[Vec3], share: f32, over: f32, t: f32, tint: [f32; 3]) {
+#[allow(clippy::too_many_arguments)]
+pub fn lift(
+    o: &mut Tris,
+    plates: &[Plate],
+    pos: &[Vec3],
+    nrm: &[Vec3],
+    share: f32,
+    over: f32,
+    t: f32,
+    tint: [f32; 3],
+) {
     for p in plates.iter().filter(|p| p.id[0] <= share) {
         let c = piece(p, pos, nrm);
         if c.size < 0.05 {
@@ -131,12 +156,31 @@ pub fn lift(o: &mut Tris, plates: &[Plate], pos: &[Vec3], nrm: &[Vec3], share: f
         let ax = vec3(p.id[1] - 0.5, p.id[2] - 0.5, 0.3).normalize();
         let q = Quat::from_axis_angle(ax, k * (0.35 + 0.35 * bob) * (p.id[2] - 0.3) * 2.0);
         let l = tint.map(|x| (x * 0.8 + 0.12) * (0.8 + over));
-        draw(o, p, pos, nrm, &c, c.mid + c.n * d + Vec3::Y * d * 0.35, q, 0.92, l, 0.2);
+        draw(
+            o,
+            p,
+            pos,
+            nrm,
+            &c,
+            c.mid + c.n * d + Vec3::Y * d * 0.35,
+            q,
+            0.92,
+            l,
+            0.2,
+        );
     }
 }
 
 /// The end of a body: every plate flies, soon slowed by the air, turning.
-pub fn shatter(o: &mut Tris, plates: &[Plate], pos: &[Vec3], nrm: &[Vec3], from: Vec3, a: f32, tint: [f32; 3]) {
+pub fn shatter(
+    o: &mut Tris,
+    plates: &[Plate],
+    pos: &[Vec3],
+    nrm: &[Vec3],
+    from: Vec3,
+    a: f32,
+    tint: [f32; 3],
+) {
     let drag = 3.4;
     for (i, p) in plates.iter().enumerate() {
         let c = piece(p, pos, nrm);
@@ -149,7 +193,18 @@ pub fn shatter(o: &mut Tris, plates: &[Plate], pos: &[Vec3], nrm: &[Vec3], from:
         let q = Quat::from_axis_angle(ax, (r(6) * 9.0 + 2.0) * (1.0 - (-a * 2.0).exp()) * 1.6);
         let k = (-a * 0.9).exp();
         let s = 1.0 + 3.6 * smooth(0.0, 0.16, a);
-        draw(o, p, pos, nrm, &c, at, q, s, tint.map(|x| (x * 0.9 + 0.1) * k), (-a * 1.1).exp());
+        draw(
+            o,
+            p,
+            pos,
+            nrm,
+            &c,
+            at,
+            q,
+            s,
+            tint.map(|x| (x * 0.9 + 0.1) * k),
+            (-a * 1.1).exp(),
+        );
     }
 }
 
@@ -166,7 +221,12 @@ fn splinter(o: &mut Tris, at: Vec3, q: Quat, l: f32, w: f32, c: [f32; 3], seed: 
         .collect();
     let up = q * Vec3::Z;
     for s in [1.0, -1.0] {
-        let m = o.vertex(at + up * (s * w * 0.14), up * s, Color::from_rgba(c[0], c[1], c[2], 0.3), (seed, 0.0));
+        let m = o.vertex(
+            at + up * (s * w * 0.14),
+            up * s,
+            Color::from_rgba(c[0], c[1], c[2], 0.3),
+            (seed, 0.0),
+        );
         let e: Vec<i32> = ring
             .iter()
             .map(|p| {
@@ -229,14 +289,25 @@ pub fn splinters(o: &mut Tris, f: &Frame, tints: [[f32; 3]; 2], end: Option<f32>
                 (y0 - fall, s)
             } else {
                 let b = s - ta;
-                (0.02 + 0.30 * r(3) * (b * 8.0).sin().max(0.0) * (-b * 5.0).exp(), ta)
+                (
+                    0.02 + 0.30 * r(3) * (b * 8.0).sin().max(0.0) * (-b * 5.0).exp(),
+                    ta,
+                )
             };
             let q = Quat::from_axis_angle(
                 vec3(r(4) - 0.5, r(5) - 0.5, r(6) - 0.5).normalize_or(Vec3::Y),
                 (2.0 + 5.0 * r(7)) * spin + r(8) * 6.0,
             );
             let l = 0.035 + 0.15 * r(3).powi(2);
-            splinter(o, vec3(x + 0.25 * s.min(ta), y, z), q, l, l * 0.45, tints[0].map(|c| c * 0.42), r(6));
+            splinter(
+                o,
+                vec3(x + 0.25 * s.min(ta), y, z),
+                q,
+                l,
+                l * 0.45,
+                tints[0].map(|c| c * 0.42),
+                r(6),
+            );
         }
     }
 }

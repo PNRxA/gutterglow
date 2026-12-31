@@ -17,7 +17,8 @@ void fragment() {
 	float a;
 	if (COLOR.r > 0.3 && COLOR.r < 0.7) {
 		ALBEDO = mix(vec3(5.0, 1.5, 0.25), vec3(3.0, 4.0, 5.0), COLOR.g);
-		ALPHA = clamp(COLOR.a * (1.0 - r * r), 0.0, 1.0);
+		float k = max(1.0 - r, 0.0);
+		ALPHA = clamp(COLOR.a * mix(1.0 - r * r, k * k * 1.6 + exp(-abs(u.x) * 14.0) * k * 0.5, COLOR.g), 0.0, 1.0);
 	} else {
 	if (COLOR.r < 0.5) {
 		a = smoothstep(1.0, 0.6, r);

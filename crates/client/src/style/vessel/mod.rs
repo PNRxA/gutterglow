@@ -6,7 +6,9 @@ mod stage;
 use super::{Scene, Style, World};
 use crate::kit::{Layer, Tris, col, shader, v3};
 use fluid::{Fluid, MAP};
-use godot::builtin::{Basis, Color, PackedByteArray, Transform3D, Vector2, Vector2i, Vector3, Vector4};
+use godot::builtin::{
+    Basis, Color, PackedByteArray, Transform3D, Vector2, Vector2i, Vector3, Vector4,
+};
 use godot::classes::environment::{BgMode, GlowBlendMode, ToneMapper};
 use godot::classes::image::Format;
 use godot::classes::sub_viewport::UpdateMode;
@@ -67,7 +69,12 @@ fn noise() -> Gd<ImageTexture3D> {
     const N: usize = 64;
     let grad = |x: i32, y: i32, z: i32, s: u32| -> Vec3 {
         let i = (x as u32) + (y as u32) * 71 + (z as u32) * 5147 + s * 100_003;
-        vec3(hash(i * 3) - 0.5, hash(i * 3 + 1) - 0.5, hash(i * 3 + 2) - 0.5).normalize_or(Vec3::X)
+        vec3(
+            hash(i * 3) - 0.5,
+            hash(i * 3 + 1) - 0.5,
+            hash(i * 3 + 2) - 0.5,
+        )
+        .normalize_or(Vec3::X)
     };
     let one = |p: Vec3, per: i32, s: u32| -> f32 {
         let c = p.floor();
@@ -110,7 +117,13 @@ fn noise() -> Gd<ImageTexture3D> {
                 .iter()
                 .flat_map(|v| v.map(|x| (x * 255.0 + 0.5) as u8))
                 .collect();
-            if let Some(i) = Image::create_from_data(n as i32, n as i32, false, Format::RGBA8, &PackedByteArray::from(&b[..])) {
+            if let Some(i) = Image::create_from_data(
+                n as i32,
+                n as i32,
+                false,
+                Format::RGBA8,
+                &PackedByteArray::from(&b[..]),
+            ) {
                 images.push(&i);
             }
         }
@@ -124,7 +137,10 @@ fn noise() -> Gd<ImageTexture3D> {
                 for x in 0..h {
                     let mut s = [0.0; 4];
                     for k in 0..8 {
-                        let v = level[(z * 2 + (k >> 2)) * n * n + (y * 2 + (k >> 1 & 1)) * n + x * 2 + (k & 1)];
+                        let v = level[(z * 2 + (k >> 2)) * n * n
+                            + (y * 2 + (k >> 1 & 1)) * n
+                            + x * 2
+                            + (k & 1)];
                         for c in 0..4 {
                             s[c] += v[c] / 8.0;
                         }
@@ -143,7 +159,13 @@ fn noise() -> Gd<ImageTexture3D> {
 
 /// The second ink; one so near to the first that both together turn yellow is held back.
 fn second(m: &Model) -> [f32; 3] {
-    let near = m.color2.iter().zip(m.color).map(|(a, b)| (a - b).abs()).sum::<f32>() < 0.6;
+    let near = m
+        .color2
+        .iter()
+        .zip(m.color)
+        .map(|(a, b)| (a - b).abs())
+        .sum::<f32>()
+        < 0.6;
     let k = if near { 0.40 } else { 1.0 };
     std::array::from_fn(|i| m.color[i] + (m.color2[i] - m.color[i]) * k)
 }
@@ -188,13 +210,23 @@ impl Vessel {
                 v += (130.0 * (pull - x) - 3.2 * v) * h;
                 x += v * h;
                 wave += (a.length() * 0.0016 - wave * 2.4) * h * 6.0 * 0.4;
-                self.slosh[f].now.push([x.clamp(-1.1, 1.1), wave.clamp(0.0, 0.05)]);
+                self.slosh[f]
+                    .now
+                    .push([x.clamp(-1.1, 1.1), wave.clamp(0.0, 0.05)]);
             }
-            for h in show.fight.hits.iter().filter(|h| h.victim == f && !h.blocked) {
+            for h in show
+                .fight
+                .hits
+                .iter()
+                .filter(|h| h.victim == f && !h.blocked)
+            {
                 let b = show.body(f, show.fight.clock.real(h.t), Sampling::default());
                 let (mut p, mut q) = (vec![], vec![]);
                 cast.skin(&b, &mut p, &mut q);
-                let at = b.world.inverse().transform_point3(h.pos + vec3(0.0, 0.0, 0.3));
+                let at = b
+                    .world
+                    .inverse()
+                    .transform_point3(h.pos + vec3(0.0, 0.0, 0.3));
                 let m = &cast.models[f];
                 let best = (0..p.len())
                     .filter(|i| m.a0[*i][0] < 1.5)
@@ -209,7 +241,11 @@ impl Vessel {
                 }
             }
         }
-        let b = show.body(0, show.fight.clock.real(show.fight.ko.0), Sampling::default());
+        let b = show.body(
+            0,
+            show.fight.clock.real(show.fight.ko.0),
+            Sampling::default(),
+        );
         let (mut p, mut q) = (vec![], vec![]);
         cast.skin(&b, &mut p, &mut q);
         self.broken = (
@@ -284,7 +320,12 @@ impl Vessel {
         (v, c)
     }
 
-    fn lights(&self, w: &World, f: &Frame, wet: &[(Vec3, Vec3, f32)]) -> (Vec<Vector4>, Vec<Vector3>) {
+    fn lights(
+        &self,
+        w: &World,
+        f: &Frame,
+        wet: &[(Vec3, Vec3, f32)],
+    ) -> (Vec<Vector4>, Vec<Vector3>) {
         let mut l: Vec<(f32, Vec3, f32, Vec3)> = vec![];
         let hue = |i: usize| Vec3::from_array(w.cast.models[f.fighters[i].who].color);
         for (i, b) in f.fighters.iter().enumerate().take(4) {
@@ -292,14 +333,16 @@ impl Vessel {
                 continue;
             }
             let (lo, hi, _) = wet[i];
-            let p = (b.fill.min(1.0) * 1.5 + 2.6 * (b.fill - 1.0).max(0.0)) * (1.0 + 0.7 * b.hurt + 0.4 * b.gulp + 0.4 * b.charge);
+            let p = (b.fill.min(1.0) * 1.5 + 2.6 * (b.fill - 1.0).max(0.0))
+                * (1.0 + 0.7 * b.hurt + 0.4 * b.gulp + 0.4 * b.charge);
             l.push((p * 2.0, lo, 0.35, hue(i) * p));
             l.push((p, hi, 0.35, hue(i) * p * 0.9));
         }
         let calm = if self.reduced_flash { 0.35 } else { 1.0 };
         for h in &f.hits {
             let pw = h.hit.power;
-            let k = (-(h.age - h.hit.stop * 0.8).max(0.0) * 14.0).exp() * smooth(0.0, 0.02, h.age + 0.008);
+            let k = (-(h.age - h.hit.stop * 0.8).max(0.0) * 14.0).exp()
+                * smooth(0.0, 0.02, h.age + 0.008);
             if k < 0.02 {
                 continue;
             }
@@ -308,8 +351,17 @@ impl Vessel {
             } else {
                 (hue(h.hit.victim) + 0.12) * (0.25 + f.fighters[h.hit.victim].fill.min(1.0))
             };
-            let c = if h.hit.kind == Kind::Smash || h.hit.kind == Kind::Clash { c + hue(1) } else { c };
-            l.push((9.0, h.hit.pos + vec3(0.0, 0.1, 0.5), 0.3, c * (k * (0.8 + 7.0 * pw * pw) * calm)));
+            let c = if h.hit.kind == Kind::Smash || h.hit.kind == Kind::Clash {
+                c + hue(1)
+            } else {
+                c
+            };
+            l.push((
+                9.0,
+                h.hit.pos + vec3(0.0, 0.1, 0.5),
+                0.3,
+                c * (k * (0.8 + 7.0 * pw * pw) * calm),
+            ));
         }
         if let Some((p, a)) = f.blast {
             l.push((99.0, p, 1.0, hue(0) * (260.0 * (-a * 2.6).exp() * calm)));
@@ -343,7 +395,11 @@ impl Vessel {
             for i in 0..(46.0 * k) as u32 {
                 let r = |j: u32| hash(i * 7 + j + (e.t * 991.0) as u32 * 13);
                 let th = r(0) * std::f32::consts::PI;
-                let v = vec3(th.cos() * (1.5 + 3.5 * r(1)), th.sin() * 3.4 * r(2) + 0.4, (r(3) - 0.4) * 2.5) * (0.5 + 0.6 * k);
+                let v = vec3(
+                    th.cos() * (1.5 + 3.5 * r(1)),
+                    th.sin() * 3.4 * r(2) + 0.4,
+                    (r(3) - 0.4) * 2.5,
+                ) * (0.5 + 0.6 * k);
                 let p = foot + v * *a - Vec3::Y * 7.0 * a * a;
                 if p.y < 0.0 {
                     continue;
@@ -353,7 +409,15 @@ impl Vessel {
                 let d = (p - q).normalize_or(up);
                 let sd = d.cross(right.cross(up)) * s;
                 let c = Color::from_rgba(0.0, r(5), 0.0, 0.75);
-                o.quad([q - d * s - sd, p + d * s - sd, p + d * s + sd, q - d * s + sd], c);
+                o.quad(
+                    [
+                        q - d * s - sd,
+                        p + d * s - sd,
+                        p + d * s + sd,
+                        q - d * s + sd,
+                    ],
+                    c,
+                );
             }
             if k > 0.4 {
                 for i in 0..5u32 {
@@ -368,7 +432,13 @@ impl Vessel {
         // somebody is still cutting at the ship
         let torch = vec3(-3.2, 6.6, -34.9);
         let on = 0.65 + 0.35 * (f.t * 31.0).sin() * (f.t * 17.0).sin();
-        o.sprite(torch, right, up, 0.30, Color::from_rgba(0.5, 1.0, 0.0, 0.8 * on));
+        o.sprite(
+            torch,
+            right,
+            up,
+            0.62,
+            Color::from_rgba(0.5, 1.0, 0.0, 0.8 * on),
+        );
         for i in 0..70u32 {
             let c = f.action_t * 0.55 + hash(i * 3 + 12_000);
             let r = |k: u32| hash(i * 7 + k + (c as u32) * 911 + 12_500);
@@ -388,7 +458,9 @@ impl Vessel {
             for k in 0..70u32 {
                 let clock = f.t * 7.0 + hash(k * 3 + i as u32 * 999) * 5.0;
                 let a = clock.fract();
-                let j = (hash(k * 31 + clock as u32 * 977 + i as u32) * g.pos.len() as f32) as usize % g.pos.len();
+                let j = (hash(k * 31 + clock as u32 * 977 + i as u32) * g.pos.len() as f32)
+                    as usize
+                    % g.pos.len();
                 if g.nrm[j].y < 0.55 {
                     continue;
                 }
@@ -399,7 +471,13 @@ impl Vessel {
                     let v = n * 0.9 + vec3((r(0) - 0.5) * 1.5, 0.3 * r(1), (r(2) - 0.3) * 1.2);
                     let u = a / 7.0;
                     let q = p + v * u - Vec3::Y * 6.0 * u * u;
-                    o.sprite(q, right, up, 0.0065 + 0.004 * r(3), Color::from_rgba(0.0, 0.0, 0.0, 0.8 * (1.0 - a)));
+                    o.sprite(
+                        q,
+                        right,
+                        up,
+                        0.0065 + 0.004 * r(3),
+                        Color::from_rgba(0.0, 0.0, 0.0, 0.8 * (1.0 - a)),
+                    );
                 }
             }
             // warmth of a full one makes the rain steam
@@ -408,8 +486,19 @@ impl Vessel {
                 let r = |q: u32| hash(k * 11 + q + i as u32 * 300);
                 let c = f.action_t * 0.55 + r(0);
                 let u = c.fract();
-                let q = b.root + vec3((r(1) - 0.5) * 1.5 + 0.2 * (c * 3.0).sin(), 0.9 + 0.8 * r(2) + u * 1.6, -0.35);
-                o.sprite(q, right, up, 0.35 + 0.6 * u, Color::from_rgba(1.0, r(3), 0.0, 0.20 * hot * (u * 4.0).min(1.0) * (1.0 - u)));
+                let q = b.root
+                    + vec3(
+                        (r(1) - 0.5) * 1.5 + 0.2 * (c * 3.0).sin(),
+                        0.9 + 0.8 * r(2) + u * 1.6,
+                        -0.35,
+                    );
+                o.sprite(
+                    q,
+                    right,
+                    up,
+                    0.35 + 0.6 * u,
+                    Color::from_rgba(1.0, r(3), 0.0, 0.20 * hot * (u * 4.0).min(1.0) * (1.0 - u)),
+                );
             }
         }
     }
@@ -571,28 +660,37 @@ impl Style for Vessel {
                     nh += v;
                 }
             }
-            let lo = if nl > 0.0 { lo / nl } else { b.root + Vec3::Y * 0.3 };
+            let lo = if nl > 0.0 {
+                lo / nl
+            } else {
+                b.root + Vec3::Y * 0.3
+            };
             let hi = if nh > 0.0 { hi / nh } else { lo };
             wet.push((lo, hi, y));
-            let s = self.slosh.get(i).filter(|_| self.show.is_some()).map_or([0.0, 0.006], |s| {
-                let k = ((f.t * 120.0) as usize).min(s.now.len().saturating_sub(1));
-                s.now.get(k).copied().unwrap_or([0.0; 2])
-            });
+            let s = self
+                .slosh
+                .get(i)
+                .filter(|_| self.show.is_some())
+                .map_or([0.0, 0.006], |s| {
+                    let k = ((f.t * 120.0) as usize).min(s.now.len().saturating_sub(1));
+                    s.now.get(k).copied().unwrap_or([0.0; 2])
+                });
             let mid = if x1 > x0 { (x0 + x1) * 0.5 } else { b.root.x };
             let over = ((b.fill - 1.0) / 0.3).clamp(0.0, 1.0);
             let mut damage = 0.30f32;
             let (mut wp, mut wn) = (vec![Vector4::ZERO; 4], vec![Vector3::ZERO; 4]);
-            if let Some(show) = &self.show {
+            if self.show.is_some() {
                 damage = 0.12;
-                let mut k = 0;
-                for (t, p, n, r) in self.webs[i].iter().filter(|q| q.0 <= f.action_t) {
+                for (k, (t, p, n, r)) in self.webs[i]
+                    .iter()
+                    .filter(|q| q.0 <= f.action_t)
+                    .enumerate()
+                {
                     damage += 0.05;
                     let grow = 1.0 - (-(f.action_t - t + 0.01) * 40.0).exp();
                     wp[k % 4] = v4(*p, r * (0.45 + 0.55 * grow));
                     wn[k % 4] = v3(*n);
-                    k += 1;
                 }
-                let _ = show;
             }
             damage += 0.45 * over + 0.12 * b.hurt + 0.12 * smooth(0.8, 1.0, b.fill);
             let lifted = 0.40 * smooth(0.18, 1.0, over);
@@ -600,7 +698,14 @@ impl Style for Vessel {
             for (k, v) in [
                 ("fill", b.fill),
                 ("gulp", b.gulp),
-                ("hurt", if self.reduced_flash { b.hurt * 0.3 } else { b.hurt }),
+                (
+                    "hurt",
+                    if self.reduced_flash {
+                        b.hurt * 0.3
+                    } else {
+                        b.hurt
+                    },
+                ),
                 ("charge", b.charge),
                 ("eye", b.pose.eye),
                 ("over", over),
@@ -609,7 +714,10 @@ impl Style for Vessel {
             ] {
                 m.set_shader_parameter(k, &v.to_variant());
             }
-            m.set_shader_parameter("surface", &Vector4::new(y, s[0], mid, 0.007 + s[1] + 0.008 * b.gulp).to_variant());
+            m.set_shader_parameter(
+                "surface",
+                &Vector4::new(y, s[0], mid, 0.007 + s[1] + 0.008 * b.gulp).to_variant(),
+            );
             m.set_shader_parameter("root", &v3(b.root).to_variant());
             m.set_shader_parameter("web", &PackedVector4Array::from(&wp[..]).to_variant());
             m.set_shader_parameter("webn", &PackedVector3Array::from(&wn[..]).to_variant());
@@ -619,8 +727,21 @@ impl Style for Vessel {
             {
                 let g = &w.figures[i];
                 let p: Vec<Vec3> = g.pos.iter().map(|p| b.world.transform_point3(*p)).collect();
-                let n: Vec<Vec3> = g.nrm.iter().map(|p| b.world.transform_vector3(*p)).collect();
-                shards::lift(&mut l.tris, &self.plates[who], &p, &n, lifted, over, f.t, w.cast.models[who].color);
+                let n: Vec<Vec3> = g
+                    .nrm
+                    .iter()
+                    .map(|p| b.world.transform_vector3(*p))
+                    .collect();
+                shards::lift(
+                    &mut l.tris,
+                    &self.plates[who],
+                    &p,
+                    &n,
+                    lifted,
+                    over,
+                    f.t,
+                    w.cast.models[who].color,
+                );
             }
         }
 
@@ -629,7 +750,10 @@ impl Style for Vessel {
         let n = lp.len() as i32;
         lp.resize(10, Vector4::ZERO);
         lc.resize(10, Vector3::ZERO);
-        let (lp, lc) = (PackedVector4Array::from(&lp[..]), PackedVector3Array::from(&lc[..]));
+        let (lp, lc) = (
+            PackedVector4Array::from(&lp[..]),
+            PackedVector3Array::from(&lc[..]),
+        );
         for m in &mut self.mats {
             m.set_shader_parameter("lp", &lp.to_variant());
             m.set_shader_parameter("lc", &lc.to_variant());
@@ -644,7 +768,10 @@ impl Style for Vessel {
         let flip = |v: Vec3| Vector3::new(v.x, -v.y, v.z);
         if let Some((_, c)) = &mut self.mirror {
             c.set_fov(e.fov);
-            c.set_transform(Transform3D::new(Basis::from_cols(flip(right), -flip(up), flip(back)), flip(e.pos)));
+            c.set_transform(Transform3D::new(
+                Basis::from_cols(flip(right), -flip(up), flip(back)),
+                flip(e.pos),
+            ));
         }
         if let Some((_, c)) = &mut self.below {
             c.set_fov(e.fov);
@@ -659,7 +786,7 @@ impl Style for Vessel {
         let hues = PackedVector3Array::from(&[hue(0, 0), hue(0, 1), hue(1, 0), hue(1, 1)][..]);
         if let Some(m) = &mut self.deck {
             m.set_shader_parameter("hue", &hues.to_variant());
-            let mut b = vec![Vector4::ZERO; 4];
+            let mut b = [Vector4::ZERO; 4];
             for (i, q) in f.fighters.iter().enumerate().take(4) {
                 let k = 0.75 * (1.0 - smooth(0.0, 2.2, q.root.y)) * if q.gone { 0.0 } else { 1.0 };
                 let r = if q.who == 1 { 0.95 } else { 0.55 };
@@ -673,49 +800,73 @@ impl Style for Vessel {
                 .iter()
                 .flat_map(|p| p.map(|x| (x.min(1.6) / 1.6 * 255.0) as u8))
                 .collect();
-            if let Some(i) = Image::create_from_data(MAP.0 as i32, MAP.1 as i32, false, Format::RGB8, &PackedByteArray::from(&b[..])) {
+            if let Some(i) = Image::create_from_data(
+                MAP.0 as i32,
+                MAP.1 as i32,
+                false,
+                Format::RGB8,
+                &PackedByteArray::from(&b[..]),
+            ) {
                 t.update(&i);
             }
         }
 
         // ---- rain, and the push of the great blow
-        let big = f.hits.iter().filter(|h| h.hit.power > 0.65).min_by(|a, b| a.age.total_cmp(&b.age));
+        let big = f
+            .hits
+            .iter()
+            .filter(|h| h.hit.power > 0.65)
+            .min_by(|a, b| a.age.total_cmp(&b.age));
         if let Some(m) = &mut self.rain {
             m.set_shader_parameter("mid", &v3(vec3(e.at.x, e.at.y, 0.0)).to_variant());
             m.set_shader_parameter("speed", &f.speed.to_variant());
             let g = big.map_or(Vector4::ZERO, |h| {
-                v4(h.hit.pos, 2.4 * h.hit.power * smooth(0.0, 0.12, h.age) * (-h.age * 3.0).exp())
+                v4(
+                    h.hit.pos,
+                    2.4 * h.hit.power * smooth(0.0, 0.12, h.age) * (-h.age * 3.0).exp(),
+                )
             });
             m.set_shader_parameter("gust", &g.to_variant());
         }
         if let Some(m) = &mut self.skin {
             m.set_shader_parameter("hue", &hues.to_variant());
-            let from = f.blast.map(|(p, a)| (p, a, 1.6)).or(big.map(|h| (h.hit.pos, h.age, h.hit.power)));
-            let s = from.filter(|q| q.1 < 0.6).map_or(Vector4::ZERO, |(p, a, k)| {
-                let d = p - e.pos;
-                let z = -d.dot(back);
-                let q = e.scale() / z * 0.5;
-                let asp = w.size.0 / w.size.1;
-                Vector4::new(
-                    0.5 + d.dot(right) * q / asp,
-                    0.5 - d.dot(up) * q,
-                    0.03 + 0.62 * (1.0 - (-a * 6.5).exp()),
-                    k * (1.0 - a / 0.6),
-                )
-            });
+            let from = f
+                .blast
+                .map(|(p, a)| (p, a, 1.6))
+                .or(big.map(|h| (h.hit.pos, h.age, h.hit.power)));
+            let s = from
+                .filter(|q| q.1 < 0.6)
+                .map_or(Vector4::ZERO, |(p, a, k)| {
+                    let d = p - e.pos;
+                    let z = -d.dot(back);
+                    let q = e.scale() / z * 0.5;
+                    let asp = w.size.0 / w.size.1;
+                    Vector4::new(
+                        0.5 + d.dot(right) * q / asp,
+                        0.5 - d.dot(up) * q,
+                        0.03 + 0.62 * (1.0 - (-a * 6.5).exp()),
+                        k * (1.0 - a / 0.6),
+                    )
+                });
             m.set_shader_parameter("shock", &s.to_variant());
         }
 
         // ---- loose things
         if let (Some(l), Some(fl)) = (&mut self.field, &self.fluid) {
-            let vent = f.fighters.iter().zip(w.figures.iter()).find(|(b, _)| b.who == 1).and_then(|(b, g)| {
-                let k = (smooth(0.0, 0.08, b.change) * (1.0 - smooth(0.80, 1.0, b.change))).max(0.6 * b.charge);
-                let m = &w.cast.models[1];
-                let i = (0..m.pos.len())
-                    .filter(|i| m.a0[*i][0] > 7.5)
-                    .max_by(|i, j| m.pos[*i][1].total_cmp(&m.pos[*j][1]))?;
-                (k > 0.02).then(|| (b.world.transform_point3(g.pos[i]), k))
-            });
+            let vent = f
+                .fighters
+                .iter()
+                .zip(w.figures.iter())
+                .find(|(b, _)| b.who == 1)
+                .and_then(|(b, g)| {
+                    let k = (smooth(0.0, 0.08, b.change) * (1.0 - smooth(0.80, 1.0, b.change)))
+                        .max(0.6 * b.charge);
+                    let m = &w.cast.models[1];
+                    let i = (0..m.pos.len())
+                        .filter(|i| m.a0[*i][0] > 7.5)
+                        .max_by(|i, j| m.pos[*i][1].total_cmp(&m.pos[*j][1]))?;
+                    (k > 0.02).then(|| (b.world.transform_point3(g.pos[i]), k))
+                });
             fl.air(f, vent, &mut l.tris);
             l.flush();
         }
@@ -730,7 +881,15 @@ impl Style for Vessel {
                 let c = [w.cast.models[0].color, w.cast.models[1].color];
                 shards::splinters(&mut l.tris, f, c, Some(end), f.fighters[1].root.x);
                 if let Some((p, a)) = f.blast {
-                    shards::shatter(&mut l.tris, &self.plates[0], &self.broken.0, &self.broken.1, p, a, c[0]);
+                    shards::shatter(
+                        &mut l.tris,
+                        &self.plates[0],
+                        &self.broken.0,
+                        &self.broken.1,
+                        p,
+                        a,
+                        c[0],
+                    );
                 }
             }
             l.flush();

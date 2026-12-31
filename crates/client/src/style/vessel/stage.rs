@@ -187,12 +187,9 @@ pub fn props(platforms: bool) -> Build {
     for i in 0..15 {
         // what is left of a bulkhead: plates of different length
         let x0 = -5.6 + 0.78 * i as f32;
-        let h = 0.35 + 1.25 * (1.0 - ((x0 + 0.2) / 6.6).powi(2)).max(0.0) * (0.45 + 0.75 * hash(i * 11 + 3));
-        b.t.block(
-            vec3(x0, -1.05 - h, -1.24),
-            vec3(x0 + 0.77, -1.05, -1.16),
-            c,
-        );
+        let h = 0.35
+            + 1.25 * (1.0 - ((x0 + 0.2) / 6.6).powi(2)).max(0.0) * (0.45 + 0.75 * hash(i * 11 + 3));
+        b.t.block(vec3(x0, -1.05 - h, -1.24), vec3(x0 + 0.77, -1.05, -1.16), c);
     }
     let c = b.kind(0.0, 1.3);
     let sag = |x0: f32, x1: f32, y: f32, z: f32, s: f32| -> Vec<Vec3> {
@@ -234,13 +231,21 @@ pub fn props(platforms: bool) -> Build {
     }
     let c = b.kind(0.0, 1.0);
     b.tube(
-        &[vec3(-7.6, 1.0, FAR + 0.15), vec3(-5.7, 1.0, FAR + 0.15), vec3(-4.6, 0.86, FAR + 0.2)],
+        &[
+            vec3(-7.6, 1.0, FAR + 0.15),
+            vec3(-5.7, 1.0, FAR + 0.15),
+            vec3(-4.6, 0.86, FAR + 0.2),
+        ],
         0.024,
         6,
         c,
     );
     b.tube(
-        &[vec3(3.8, 1.0, FAR + 0.15), vec3(5.7, 1.0, FAR + 0.15), vec3(6.7, 0.93, FAR + 0.1)],
+        &[
+            vec3(3.8, 1.0, FAR + 0.15),
+            vec3(5.7, 1.0, FAR + 0.15),
+            vec3(6.7, 0.93, FAR + 0.1),
+        ],
         0.024,
         6,
         c,
@@ -248,11 +253,7 @@ pub fn props(platforms: bool) -> Build {
     for x in [-6.1, -5.5, 6.3] {
         let c = b.kind(0.25, 0.9);
         b.tube(
-            &[
-                vec3(x, 0.0, -3.4),
-                vec3(x, 0.42, -3.4),
-                vec3(x, 0.44, -3.4),
-            ],
+            &[vec3(x, 0.0, -3.4), vec3(x, 0.42, -3.4), vec3(x, 0.44, -3.4)],
             0.15,
             14,
             c,
@@ -270,7 +271,11 @@ pub fn props(platforms: bool) -> Build {
                 c,
             );
         }
-        b.t.block(vec3(x - 0.14, 0.0, z - 0.05), vec3(x + 0.14, 0.24, z + 0.05), c);
+        b.t.block(
+            vec3(x - 0.14, 0.0, z - 0.05),
+            vec3(x + 0.14, 0.24, z + 0.05),
+            c,
+        );
     }
     // ---- the hatches: ribbed lids on wire ropes, a caged lamp under each
     if platforms {
@@ -289,7 +294,13 @@ pub fn props(platforms: bool) -> Build {
             for i in 0..7 {
                 let u = x - h + 0.2 + (2.0 * h - 0.4) * i as f32 / 6.0;
                 let c = b.kind(0.25, 0.9);
-                b.girder(vec3(u, y - 0.24, -1.1), vec3(u, y - 0.24, 0.9), 0.12, 0.22, c);
+                b.girder(
+                    vec3(u, y - 0.24, -1.1),
+                    vec3(u, y - 0.24, 0.9),
+                    0.12,
+                    0.22,
+                    c,
+                );
             }
             let c = b.kind(0.25, 0.9);
             b.girder(
@@ -340,7 +351,8 @@ fn back(b: &mut Build) {
                 if j < 2 && i > 5 && !top(i + j * 10, s) {
                     continue;
                 }
-                let p = |i: usize, j: usize| vec3(mid(zs[j]) + s * half(ys[i], zs[j]), ys[i], zs[j]);
+                let p =
+                    |i: usize, j: usize| vec3(mid(zs[j]) + s * half(ys[i], zs[j]), ys[i], zs[j]);
                 let c = b.kind(0.0, 0.8 + 0.4 * hash((i * 31 + j * 7) as u32));
                 b.t.quad([p(i, j), p(i, j + 1), p(i + 1, j + 1), p(i + 1, j)], c);
             }
@@ -365,7 +377,13 @@ fn back(b: &mut Build) {
             let (z0, z1) = (-35.2 - 7.0 * j as f32, -42.2 - 7.0 * j as f32);
             let (w0, w1) = (half(*y, z0), half(*y, z1));
             // ragged at the cut
-            let cut = |s: f32| z0 + if j == 0 { -2.5 * hash((k * 5) as u32 + (s > 0.0) as u32) } else { 0.0 };
+            let cut = |s: f32| {
+                z0 + if j == 0 {
+                    -2.5 * hash((k * 5) as u32 + (s > 0.0) as u32)
+                } else {
+                    0.0
+                }
+            };
             let c = b.kind(0.25, 0.9);
             for d in [0.0, -0.22] {
                 b.t.quad(
@@ -392,7 +410,14 @@ fn back(b: &mut Build) {
             let u = -0.84 + 0.28 * i as f32;
             let x = mid(-37.0) + u * half(*y, -37.0);
             let c = b.kind(0.25, 0.9);
-            b.bar(vec3(x, *y, -37.0), vec3(x, y + 4.0, -37.0), 0.28, 0.28, Vec3::Z, c);
+            b.bar(
+                vec3(x, *y, -37.0),
+                vec3(x, y + 4.0, -37.0),
+                0.28,
+                0.28,
+                Vec3::Z,
+                c,
+            );
             if hash((k * 13 + i) as u32) > 0.6 {
                 let z = -44.0 - 5.0 * hash((k * 3 + i * 5) as u32);
                 let c = b.kind(0.0, 0.7);
@@ -420,8 +445,22 @@ fn back(b: &mut Build) {
             c,
         );
     }
-    b.lattice(vec3(6.0, 11.8, -25.0), vec3(24.0, 11.8, -25.0), 1.1, 1.6, 0.16, c);
-    b.lattice(vec3(-26.0, 20.0, -14.0), vec3(26.0, 20.0, -14.0), 1.6, 2.0, 0.2, c);
+    b.lattice(
+        vec3(6.0, 11.8, -25.0),
+        vec3(24.0, 11.8, -25.0),
+        1.1,
+        1.6,
+        0.16,
+        c,
+    );
+    b.lattice(
+        vec3(-26.0, 20.0, -14.0),
+        vec3(26.0, 20.0, -14.0),
+        1.6,
+        2.0,
+        0.2,
+        c,
+    );
     for i in 0..6 {
         // flood bank, two are broken
         let x = 7.4 + 0.85 * i as f32;
@@ -476,7 +515,12 @@ fn back(b: &mut Build) {
     }
     // ---- farthest: chimneys and two more cranes in the haze
     let c = b.kind(0.5, 0.7);
-    for (x, h, r) in [(22.0, 46.0, 2.3), (31.0, 40.0, 2.1), (62.0, 34.0, 3.0), (-56.0, 38.0, 2.6)] {
+    for (x, h, r) in [
+        (22.0, 46.0, 2.3),
+        (31.0, 40.0, 2.1),
+        (62.0, 34.0, 3.0),
+        (-56.0, 38.0, 2.6),
+    ] {
         let p: Vec<Vec3> = (0..=8)
             .map(|i| vec3(x, -7.0 + h * i as f32 / 8.0, -112.0))
             .collect();
@@ -485,9 +529,30 @@ fn back(b: &mut Build) {
     }
     let c = b.kind(0.0, 0.7);
     for (x, s) in [(4.0, 1.0), (48.0, -1.0)] {
-        b.lattice(vec3(x, WATER, -90.0), vec3(x, 24.0, -90.0), 3.0, 4.0, 0.5, c);
-        b.lattice(vec3(x, 22.0, -90.0), vec3(x + 24.0 * s, 37.0, -90.0), 2.0, 4.0, 0.4, c);
-        b.bar(vec3(x + 23.5 * s, 37.0, -90.0), vec3(x + 23.5 * s, 8.0, -90.0), 0.2, 0.2, Vec3::Z, c);
+        b.lattice(
+            vec3(x, WATER, -90.0),
+            vec3(x, 24.0, -90.0),
+            3.0,
+            4.0,
+            0.5,
+            c,
+        );
+        b.lattice(
+            vec3(x, 22.0, -90.0),
+            vec3(x + 24.0 * s, 37.0, -90.0),
+            2.0,
+            4.0,
+            0.4,
+            c,
+        );
+        b.bar(
+            vec3(x + 23.5 * s, 37.0, -90.0),
+            vec3(x + 23.5 * s, 8.0, -90.0),
+            0.2,
+            0.2,
+            Vec3::Z,
+            c,
+        );
     }
 }
 
