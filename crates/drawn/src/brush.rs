@@ -40,7 +40,9 @@ pub fn noise(x: f32, y: f32, s: u32) -> f32 {
     a * (1.0 - v) + b * v
 }
 pub fn fbm(x: f32, y: f32, s: u32) -> f32 {
-    noise(x, y, s) * 0.55 + noise(x * 2.1, y * 2.1, s + 1) * 0.3 + noise(x * 4.3, y * 4.3, s + 2) * 0.15
+    noise(x, y, s) * 0.55
+        + noise(x * 2.1, y * 2.1, s + 1) * 0.3
+        + noise(x * 4.3, y * 4.3, s + 2) * 0.15
 }
 
 /// How much of each pixel is covered, in a window of the canvas.
@@ -205,8 +207,14 @@ impl Mask {
                 continue;
             }
             let r = w0.max(w1) * (1.0 + b.rough) + 1.0;
-            let (x0, x1) = ((p0.x.min(p1.x) - r).max(0.0), (p0.x.max(p1.x) + r).min(self.w as f32));
-            let (y0, y1) = ((p0.y.min(p1.y) - r).max(0.0), (p0.y.max(p1.y) + r).min(self.h as f32));
+            let (x0, x1) = (
+                (p0.x.min(p1.x) - r).max(0.0),
+                (p0.x.max(p1.x) + r).min(self.w as f32),
+            );
+            let (y0, y1) = (
+                (p0.y.min(p1.y) - r).max(0.0),
+                (p0.y.max(p1.y) + r).min(self.h as f32),
+            );
             for y in y0 as usize..y1.ceil().max(0.0) as usize {
                 for x in x0 as usize..x1.ceil().max(0.0) as usize {
                     let e = vec2(x as f32 + 0.5, y as f32 + 0.5) - p0;
@@ -225,7 +233,7 @@ impl Mask {
                     let mut c = (wd - dist + 0.5).clamp(0.0, 1.0) * (wd * 1.6).min(1.0);
                     let dry = b.dry + b.fade * smooth(0.35, 1.0, s / all.max(1.0));
                     if dry > 0.0 && c > 0.0 {
-                        let v = side * dist / big;
+                        let v = d.perp_dot(e) / l / big;
                         let g = noise(v * hairs, s / (big * 5.0 + 6.0), b.seed ^ 77) * 0.7
                             + noise(v * hairs * 2.3, s / (big * 1.6 + 2.0), b.seed ^ 91) * 0.3;
                         c *= smooth(dry - 0.13, dry + 0.1, g + 0.12);
@@ -275,7 +283,9 @@ impl Canvas {
         for y in 0..m.h {
             for x in 0..m.w {
                 let k = 1.0 - m.a[y * m.w + x];
-                self.px[(y + m.y) * self.w + x + m.x].iter_mut().for_each(|v| *v *= k);
+                self.px[(y + m.y) * self.w + x + m.x]
+                    .iter_mut()
+                    .for_each(|v| *v *= k);
             }
         }
     }
@@ -332,16 +342,16 @@ pub fn gouache(c: Rgb, x: f32, y: f32, dir: Vec2, s: f32, seed: u32) -> Rgb {
     let a = noise(u / (s * 7.0), v / (s * 0.55), seed) - 0.5;
     let b = noise(x / (s * 5.0), y / (s * 5.0), seed + 5) - 0.5;
     let k = 1.0 + 0.16 * a + 0.12 * b;
-    [
-        c[0] * k + 0.02 * b,
-        c[1] * k,
-        c[2] * (k - 0.05 * b),
-    ]
+    [c[0] * k + 0.02 * b, c[1] * k, c[2] * (k - 0.05 * b)]
 }
 
 /// A row of points with the pressure of one stroke: in, swell, out.
 pub fn pressed(p: &[Vec2], w: f32, tip_in: f32, tip_out: f32, seed: u32) -> Vec<(Vec2, f32)> {
-    let all: f32 = p.windows(2).map(|q| q[0].distance(q[1])).sum::<f32>().max(1e-3);
+    let all: f32 = p
+        .windows(2)
+        .map(|q| q[0].distance(q[1]))
+        .sum::<f32>()
+        .max(1e-3);
     let mut s = 0.0;
     let mid = 0.35 + 0.3 * hash(seed);
     (0..p.len())
@@ -350,7 +360,8 @@ pub fn pressed(p: &[Vec2], w: f32, tip_in: f32, tip_out: f32, seed: u32) -> Vec<
                 s += p[i - 1].distance(p[i]);
             }
             let t = s / all;
-            let k = (t / tip_in.max(1e-3)).min(1.0).powf(0.7) * ((1.0 - t) / tip_out.max(1e-3)).clamp(0.0, 1.0).powf(0.7);
+            let k = (t / tip_in.max(1e-3)).min(1.0).powf(0.7)
+                * ((1.0 - t) / tip_out.max(1e-3)).clamp(0.0, 1.0).powf(0.7);
             let belly = 1.0 - 0.45 * ((t - mid) / mid.max(1.0 - mid)).powi(2);
             (p[i], w * k * belly)
         })

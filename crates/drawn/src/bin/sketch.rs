@@ -15,7 +15,9 @@ fn main() -> Result<(), String> {
             .unwrap_or(d)
     };
     let h = get("h", 600.0);
-    let cast = Cast::load(|n| std::fs::read(format!("godot/assets/fighters/{n}.ggf")).unwrap_or_default())?;
+    let cast = Cast::load(|n| {
+        std::fs::read(format!("godot/assets/fighters/{n}.ggf")).unwrap_or_default()
+    })?;
     let line = a[1] == "line";
     let w = if line { h * 8.0 / 3.0 } else { h * 16.0 / 9.0 };
     let mut film = Film::new(cast, !line, vec2(w, h), get("calm", 0.0) > 0.0);
@@ -29,17 +31,30 @@ fn main() -> Result<(), String> {
                 n[k.min(3)] += 1;
                 i += k;
             }
-            println!("{f}: {} pictures, drawings on ones {}, on twos {}, on threes {}", s.len(), n[1], n[2], n[3]);
+            println!(
+                "{f}: {} pictures, drawings on ones {}, on twos {}, on threes {}",
+                s.len(),
+                n[1],
+                n[2],
+                n[3]
+            );
         }
         return Ok(());
     }
     let shots = if line {
-        let c = Cast::load(|n| std::fs::read(format!("godot/assets/fighters/{n}.ggf")).unwrap_or_default())?;
-        vec![film.still(&lineup::lineup(&c, get("fill", 0.5)), get("seed", 1.0) as u32)]
+        let c = Cast::load(|n| {
+            std::fs::read(format!("godot/assets/fighters/{n}.ggf")).unwrap_or_default()
+        })?;
+        vec![film.still(
+            &lineup::lineup(&c, get("fill", 0.5)),
+            get("seed", 1.0) as u32,
+        )]
     } else {
         let (from, n) = (get("t", 16.8), get("n", 1.0) as usize);
         let t0 = std::time::Instant::now();
-        let v = (0..n).map(|i| film.shot(from + i as f32 * get("step", 1.0) / FPS)).collect();
+        let v = (0..n)
+            .map(|i| film.shot(from + i as f32 * get("step", 1.0) / FPS))
+            .collect();
         println!("{:?} a picture", t0.elapsed() / n as u32);
         v
     };

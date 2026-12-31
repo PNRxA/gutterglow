@@ -38,7 +38,7 @@ pub const POTS: [Pots; 4] = [
         light: rgb(0xffe07a),
         other: rgb(0xffc21a),
         line: rgb(0xd97a2c),
-        plane: rgb(0x2a1b1b),
+        plane: rgb(0x241719),
     },
     Pots {
         shade: rgb(0x8a12b0),
@@ -69,7 +69,7 @@ pub struct Look {
     /// 0..1, hotter paint
     pub over: f32,
     pub seed: u32,
-    /// only the weapon, half dry: one of the multiples of a smear
+    /// only the weapon, thinly: one of the multiples of a smear
     pub ghost: bool,
 }
 
@@ -122,9 +122,7 @@ impl View {
     /// The place at depth z that shows at this pixel.
     pub fn back(&self, p: Vec2, z: f32) -> Vec3 {
         let m = z / self.k;
-        self.eye.pos
-            + self.fwd * z
-            + self.right * ((p.x - self.size.x * 0.5) * m)
+        self.eye.pos + self.fwd * z + self.right * ((p.x - self.size.x * 0.5) * m)
             - self.up * ((p.y - self.size.y * 0.5) * m)
     }
     pub fn metre(&self, p: Vec3) -> f32 {
@@ -170,7 +168,9 @@ fn group(bone: &str, part: u8) -> u8 {
 pub fn groups(m: &Model) -> Vec<u8> {
     (0..m.pos.len())
         .map(|i| {
-            let k = (0..4).max_by(|a, b| m.weight[i][*a].total_cmp(&m.weight[i][*b])).unwrap_or(0);
+            let k = (0..4)
+                .max_by(|a, b| m.weight[i][*a].total_cmp(&m.weight[i][*b]))
+                .unwrap_or(0);
             group(&m.bones[m.bone[i][k] as usize].name, m.a0[i][0] as u8)
         })
         .collect()
@@ -194,7 +194,15 @@ struct Sight {
     hard: Vec<bool>,
 }
 
-fn look_at(m: &Model, gr: &[u8], ghost: bool, p: &[(Vec2, f32)], nrm: &[Vec3], w: usize, h: usize) -> Sight {
+fn look_at(
+    m: &Model,
+    gr: &[u8],
+    ghost: bool,
+    p: &[(Vec2, f32)],
+    nrm: &[Vec3],
+    w: usize,
+    h: usize,
+) -> Sight {
     let mut s = Sight {
         w,
         h,
@@ -260,7 +268,15 @@ fn soft(v: &mut Field, inside: &Field, sigma: f32) {
 }
 
 /// `pos`, `nrm` in the world. `gr` from `groups`.
-pub fn draw(m: &Model, who: usize, gr: &[u8], pos: &[Vec3], nrm: &[Vec3], view: &View, look: &Look) -> Option<Cel> {
+pub fn draw(
+    m: &Model,
+    who: usize,
+    gr: &[u8],
+    pos: &[Vec3],
+    nrm: &[Vec3],
+    view: &View,
+    look: &Look,
+) -> Option<Cel> {
     let pot = POTS[who];
     let mut p: Vec<(Vec2, f32)> = pos.iter().map(|p| view.to(*p)).collect();
     let (mut lo, mut hi) = (Vec2::INFINITY, Vec2::NEG_INFINITY);
@@ -286,7 +302,10 @@ pub fn draw(m: &Model, who: usize, gr: &[u8], pos: &[Vec3], nrm: &[Vec3], view: 
     let (sw, sh) = (sheet.x as usize, sheet.y as usize);
     // the model is looked at in less detail than the drawing has
     let q = (560.0 / sheet.x.max(sheet.y)).min(1.0);
-    let (w, h) = ((sheet.x * q).ceil() as usize + 1, (sheet.y * q).ceil() as usize + 1);
+    let (w, h) = (
+        (sheet.x * q).ceil() as usize + 1,
+        (sheet.y * q).ceil() as usize + 1,
+    );
     for v in &mut p {
         v.0 = (v.0 - at) * q;
     }
@@ -317,7 +336,15 @@ pub fn draw(m: &Model, who: usize, gr: &[u8], pos: &[Vec3], nrm: &[Vec3], view: 
             .map(up)
             .filter(|l| area(l).abs() > least)
             .enumerate()
-            .map(|(i, l)| redraw(&l, true, eps, shake, look.seed.wrapping_mul(31) + salt * 101 + i as u32))
+            .map(|(i, l)| {
+                redraw(
+                    &l,
+                    true,
+                    eps,
+                    shake,
+                    look.seed.wrapping_mul(31) + salt * 101 + i as u32,
+                )
+            })
             .filter(|c| c.p.len() > 2)
             .collect()
     };
@@ -363,7 +390,11 @@ pub fn draw(m: &Model, who: usize, gr: &[u8], pos: &[Vec3], nrm: &[Vec3], view: 
         let id = |i: usize| (y0 + i / bw) * w + x0 + i % bw;
         let mine = Field::by(bw, bh, |i| f32::from(s.g[id(i)] == g));
         let mut l = Field::by(bw, bh, |i| lit.a[id(i)]);
-        let iron = (0..bw * bh).filter(|i| mine.a[*i] > 0.0 && s.hard[id(*i)]).count() * 2 > mine.a.iter().filter(|v| **v > 0.0).count();
+        let iron = (0..bw * bh)
+            .filter(|i| mine.a[*i] > 0.0 && s.hard[id(*i)])
+            .count()
+            * 2
+            > mine.a.iter().filter(|v| **v > 0.0).count();
         soft(&mut l, &mine, if iron { sig * 0.45 } else { sig });
         for i in 0..bw * bh {
             if s.g[id(i)] == g {
@@ -372,7 +403,7 @@ pub fn draw(m: &Model, who: usize, gr: &[u8], pos: &[Vec3], nrm: &[Vec3], view: 
         }
         // a line where this piece lies in front of another one, as strong as the step is deep
         let finger = (20..40).contains(&(g - 1));
-        if g - 1 >= EYES || (finger && metre < 170.0 * hp) {
+        if g > EYES || (finger && metre < 170.0 * hp) {
             continue;
         }
         let mut f = mine;
@@ -390,7 +421,13 @@ pub fn draw(m: &Model, who: usize, gr: &[u8], pos: &[Vec3], nrm: &[Vec3], view: 
                 continue;
             }
             let l: Vec<Vec2> = l.into_iter().map(|p| p + o).collect();
-            let c = redraw(&l, true, eps * q * 0.8, shake * q, look.seed + u32::from(g) * 13 + li as u32);
+            let c = redraw(
+                &l,
+                true,
+                eps * q * 0.8,
+                shake * q,
+                look.seed + u32::from(g) * 13 + li as u32,
+            );
             let n = c.p.len();
             if n < 3 {
                 continue;
@@ -416,7 +453,10 @@ pub fn draw(m: &Model, who: usize, gr: &[u8], pos: &[Vec3], nrm: &[Vec3], view: 
                     if length(&pts) > metre * 0.06 {
                         let pr = pressed(&pts, lines_w, 0.2, 0.3, look.seed + k as u32);
                         inner.push((
-                            pr.iter().zip(&run).map(|(a, r)| (a.0, a.1 * (0.45 + 0.75 * r.1))).collect(),
+                            pr.iter()
+                                .zip(&run)
+                                .map(|(a, r)| (a.0, a.1 * (0.45 + 0.75 * r.1)))
+                                .collect(),
                             look.seed + k as u32,
                         ));
                     }
@@ -446,7 +486,13 @@ pub fn draw(m: &Model, who: usize, gr: &[u8], pos: &[Vec3], nrm: &[Vec3], view: 
             v
         });
         e.blur((l1 * 0.35).max(0.5));
-        line(&e, 0.42, (lw * lw * 9.0).max(metre * metre * 0.0006), eps * 0.55, 9)
+        line(
+            &e,
+            0.42,
+            (lw * lw * 9.0).max(metre * metre * 0.0006),
+            eps * 0.55,
+            9,
+        )
     };
     let mut deepin = inside.clone();
     // paint stops short of the line
@@ -463,7 +509,11 @@ pub fn draw(m: &Model, who: usize, gr: &[u8], pos: &[Vec3], nrm: &[Vec3], view: 
         (look.fill * 1.04 - s.hgt[i] + 0.085 * t) * 22.0 + 0.5
     });
     let wobble = |x: usize, y: usize, k: u32| {
-        noise(x as f32 / (me * 0.16), y as f32 / (me * 0.16), look.seed ^ k) - 0.5
+        noise(
+            x as f32 / (me * 0.16),
+            y as f32 / (me * 0.16),
+            look.seed ^ k,
+        ) - 0.5
     };
     // everything lighter than `t`, painted or not yet painted
     let tone = |t: f32, painted: bool, inset: f32, k: u32| {
@@ -474,7 +524,8 @@ pub fn draw(m: &Model, who: usize, gr: &[u8], pos: &[Vec3], nrm: &[Vec3], view: 
             let l = lit.a[i] + 0.10 * wobble(i % w, i / w, k);
             let a = ((l - t) * 5.0 + 0.5).clamp(-1.0, 2.0);
             let wt = if painted { wet.a[i] } else { 1.0 - wet.a[i] };
-            a.min(wt.clamp(-1.0, 2.0)).min((deepin.a[i] - inset) * 4.0 + 0.5)
+            a.min(wt.clamp(-1.0, 2.0))
+                .min((deepin.a[i] - inset) * 4.0 + 0.5)
         });
         f.blur((me * 0.006).max(0.5));
         f
@@ -483,13 +534,19 @@ pub fn draw(m: &Model, who: usize, gr: &[u8], pos: &[Vec3], nrm: &[Vec3], view: 
     let mut o = Canvas::new(sw, sh);
     let seed = look.seed;
     if look.ghost {
-        let mut k = Mask::poly(&shape, sw, sh);
-        for (i, a) in k.a.iter_mut().enumerate() {
-            let (x, y) = ((i % k.w.max(1)) as f32, (i / k.w.max(1)) as f32);
-            *a *= smooth(0.42, 0.6, noise((x + y) / (lw * 2.6), (x - y) / (lw * 30.0), seed));
-        }
-        o.lay(&k, 1.0, |_, _| if full { pot.shade } else { mix(INK, pot.line, 0.25) });
-        return Some(Cel { sheet: o, at, metre });
+        // as if the sheet had been exposed for a moment only
+        o.fill(&shape, 0.42, |_, _| {
+            if look.fill > 0.9 {
+                pot.shade
+            } else {
+                mix(INK, pot.shade, 0.35)
+            }
+        });
+        return Some(Cel {
+            sheet: o,
+            at,
+            metre,
+        });
     }
     // cut free: a breath of haze round the whole figure
     let free: Vec<_> = outline
@@ -503,12 +560,20 @@ pub fn draw(m: &Model, who: usize, gr: &[u8], pos: &[Vec3], nrm: &[Vec3], view: 
     let halo = Mask::strokes(&free, sw, sh);
     o.lay(&halo, 0.5, |_, _| HAZE);
 
-    let ink = if look.flash { mix(pot.light, [1.0; 3], 0.25) } else { INK };
+    let ink = if look.flash {
+        mix(pot.light, [1.0; 3], 0.25)
+    } else {
+        INK
+    };
     let up_dir = vec2(0.25, -0.97);
     o.fill(&shape, 1.0, |x, y| {
         // ink is not one black either
         let n = noise(x / (lw * 9.0), y / (lw * 9.0), 7);
-        mix(ink, if look.flash { pot.base } else { rgb(0x1a1722) }, n * 0.35)
+        mix(
+            ink,
+            if look.flash { pot.base } else { rgb(0x1a1722) },
+            n * 0.35,
+        )
     });
     let paint = |o: &mut Canvas, c: &[Curve], by: Vec2, col: Rgb, a: f32, s: f32| {
         let l: Vec<Vec<Vec2>> = c.iter().map(|c| c.moved(by)).collect();
@@ -518,22 +583,54 @@ pub fn draw(m: &Model, who: usize, gr: &[u8], pos: &[Vec3], nrm: &[Vec3], view: 
     if look.flash {
         // the shade side as black patches: the pose has to read in one picture
         let f = tone(0.12, true, 0.9, 3);
-        let f = Field::by(w, h, |i| if s.g[i] == 0 { -1.0 } else { (1.0 - f.a[i]).min((deepin.a[i] - 0.86) * 4.0 + 0.5) });
+        let f = Field::by(w, h, |i| {
+            if s.g[i] == 0 {
+                -1.0
+            } else {
+                (1.0 - f.a[i]).min((deepin.a[i] - 0.86) * 4.0 + 0.5)
+            }
+        });
         let l = line(&f, 0.5, small * 2.0, eps, 8);
         paint(&mut o, &l, Vec2::ZERO, INK, 1.0, mark);
     } else {
         if !full {
             // still dark: a plane or two towards the light, and a thin rim
-            paint(&mut o, &line(&tone(0.44, false, 0.75, 1), 0.5, small, eps * 0.9, 2), Vec2::ZERO, pot.plane, 1.0, mark);
-            paint(&mut o, &line(&tone(0.80, false, 0.75, 2), 0.5, small, eps * 0.9, 3), Vec2::ZERO, mix(pot.plane, pot.line, 0.22), 1.0, mark);
+            paint(
+                &mut o,
+                &line(&tone(0.44, false, 0.75, 1), 0.5, small, eps * 0.9, 2),
+                Vec2::ZERO,
+                pot.plane,
+                1.0,
+                mark,
+            );
+            paint(
+                &mut o,
+                &line(&tone(0.80, false, 0.75, 2), 0.5, small, eps * 0.9, 3),
+                Vec2::ZERO,
+                mix(pot.plane, pot.line, 0.22),
+                1.0,
+                mark,
+            );
         }
         if look.fill > 0.01 {
             // the register is a little off, away from the shade side
             let by = vec2(-0.35, -0.3) * lw;
             let heat = look.over * 0.16;
-            let a = line(&tone(-0.16 - heat * 1.6, true, 0.78, 3), 0.5, small, eps * 0.9, 4);
+            let a = line(
+                &tone(-0.16 - heat * 1.6, true, 0.78, 3),
+                0.5,
+                small,
+                eps * 0.9,
+                4,
+            );
             let b = line(&tone(0.24 - heat, true, 0.80, 4), 0.5, small, eps * 0.9, 5);
-            let c = line(&tone(0.76 - heat, true, 0.86, 5), 0.5, small * 0.6, eps * 0.8, 6);
+            let c = line(
+                &tone(0.76 - heat, true, 0.86, 5),
+                0.5,
+                small * 0.6,
+                eps * 0.8,
+                6,
+            );
             paint(&mut o, &a, by, pot.shade, 1.0, mark);
             paint(&mut o, &b, by, pot.base, 1.0, mark);
             paint(&mut o, &c, by, pot.light, 1.0, mark);
@@ -554,11 +651,18 @@ pub fn draw(m: &Model, who: usize, gr: &[u8], pos: &[Vec3], nrm: &[Vec3], view: 
                             let r = seed.wrapping_mul(5) + ci as u32 * 977 + (at.x * 3.0) as u32;
                             let n = vec2(-d.y, d.x) / l * hand;
                             // only at the shade side, and not at the outline
-                            if noise(at.x / (lw * 14.0), at.y / (lw * 14.0), 21) > 0.47 && n.dot(vec2(-0.55, -0.8)) > 0.45 && deepin.at((at - n * lw * 3.0) * q) > 0.97 {
+                            if noise(at.x / (lw * 14.0), at.y / (lw * 14.0), 21) > 0.47
+                                && n.dot(vec2(-0.55, -0.8)) > 0.45
+                                && deepin.at((at - n * lw * 3.0) * q) > 0.97
+                            {
                                 let len = lw * (2.0 + 9.0 * hash(r) * hash(r + 4));
                                 let e = at + (n * 0.75 + vec2(-0.3, -0.5) * 0.5) * len;
                                 ticks.push((
-                                    vec![(at - n * lw * 1.2, lw * 0.55), (at.lerp(e, 0.5), lw * 0.42), (e, lw * 0.05)],
+                                    vec![
+                                        (at - n * lw * 1.2, lw * 0.55),
+                                        (at.lerp(e, 0.5), lw * 0.42),
+                                        (e, lw * 0.05),
+                                    ],
                                     Brush::wet(r),
                                 ));
                             }
@@ -574,18 +678,36 @@ pub fn draw(m: &Model, who: usize, gr: &[u8], pos: &[Vec3], nrm: &[Vec3], view: 
                 // the edge of the wet paint is the brightest
                 let f = Field::by(w, h, |i| {
                     let band = 0.5 - ((wet.a[i] - 1.1).abs() - 0.5 - 1.2 * look.gulp);
-                    if s.g[i] == 0 { -1.0 } else { band.clamp(-1.0, 1.0).min((deepin.a[i] - 0.8) * 4.0 + 0.5) }
+                    if s.g[i] == 0 {
+                        -1.0
+                    } else {
+                        band.clamp(-1.0, 1.0).min((deepin.a[i] - 0.8) * 4.0 + 0.5)
+                    }
                 });
-                paint(&mut o, &line(&f, 0.5, small * 0.5, eps * 0.7, 7), by, pot.light, 1.0, mark);
+                paint(
+                    &mut o,
+                    &line(&f, 0.5, small * 0.5, eps * 0.7, 7),
+                    by,
+                    pot.light,
+                    1.0,
+                    mark,
+                );
             }
         }
     }
     // lines inside: ink over paint, a coloured pencil on the black
-    let dark: Vec<_> = inner.iter().map(|(p, s)| (p.clone(), Brush::dry(*s, 0.0, 0.25))).collect();
+    let dark: Vec<_> = inner
+        .iter()
+        .map(|(p, s)| (p.clone(), Brush::dry(*s, 0.0, 0.25)))
+        .collect();
     let k = Mask::strokes(&dark, sw, sh);
     let line_col = |x: f32, y: f32| {
         let i = ((y * q) as usize).min(h - 1) * w + ((x * q) as usize).min(w - 1);
-        if look.flash || wet.a[i] > 0.5 { INK } else { pot.line }
+        if look.flash || wet.a[i] > 0.5 {
+            INK
+        } else {
+            pot.line
+        }
     };
     o.lay(&k, 1.0, line_col);
 
@@ -593,7 +715,7 @@ pub fn draw(m: &Model, who: usize, gr: &[u8], pos: &[Vec3], nrm: &[Vec3], view: 
     let k = Mask::poly(&l, sw, sh);
     o.lay(&k, 1.0, |x, y| {
         let c = line_col(x, y);
-        if c == INK { c } else { mix(INK, c, 0.55) }
+        if c == INK { c } else { mix(INK, c, 0.42) }
     });
 
     if !look.flash && !full {
@@ -606,12 +728,16 @@ pub fn draw(m: &Model, who: usize, gr: &[u8], pos: &[Vec3], nrm: &[Vec3], view: 
                 let mut run: Vec<Vec2> = vec![];
                 let mut put = |run: &mut Vec<Vec2>| {
                     if length(run) > metre * 0.07 {
-                        rim.push((pressed(run, lw * 0.62, 0.25, 0.45, sd), Brush::dry(sd, 0.12, 0.4)));
+                        rim.push((
+                            pressed(run, lw * 0.62, 0.25, 0.45, sd),
+                            Brush::dry(sd, 0.12, 0.4),
+                        ));
                     }
                     run.clear();
                 };
                 for k in 0..st.len() {
-                    let d = (st[(k + 1).min(st.len() - 1)] - st[k.saturating_sub(1)]).normalize_or_zero();
+                    let d = (st[(k + 1).min(st.len() - 1)] - st[k.saturating_sub(1)])
+                        .normalize_or_zero();
                     let n = vec2(d.y, -d.x) * hand;
                     let p = st[k] - n * lw * 1.35;
                     let cell = wet.cell(p * q);
@@ -641,7 +767,10 @@ pub fn draw(m: &Model, who: usize, gr: &[u8], pos: &[Vec3], nrm: &[Vec3], view: 
             let n = st.len();
             // through the corner and beyond
             let go = |a: Vec2, b: Vec2, k: f32| b + (b - a).normalize_or_zero() * lw * k;
-            let (e0, e1) = (go(st[1], st[0], 0.6 + 1.6 * hash(sd)), go(st[n - 2], st[n - 1], 0.6 + 2.2 * hash(sd + 1)));
+            let (e0, e1) = (
+                go(st[1], st[0], 0.6 + 1.6 * hash(sd)),
+                go(st[n - 2], st[n - 1], 0.6 + 2.2 * hash(sd + 1)),
+            );
             st.insert(0, e0);
             st.push(e1);
             let pr = pressed(&st, lw, 0.10, 0.22, sd);
@@ -649,7 +778,8 @@ pub fn draw(m: &Model, who: usize, gr: &[u8], pos: &[Vec3], nrm: &[Vec3], view: 
                 .iter()
                 .enumerate()
                 .map(|(k, (p, wd))| {
-                    let d = (st[(k + 1).min(st.len() - 1)] - st[k.saturating_sub(1)]).normalize_or_zero();
+                    let d = (st[(k + 1).min(st.len() - 1)] - st[k.saturating_sub(1)])
+                        .normalize_or_zero();
                     let nn = vec2(d.y, -d.x) * hand;
                     let shade = 0.5 + 0.5 * nn.dot(vec2(0.5, 0.86));
                     (*p, wd * (0.38 + 0.95 * shade))
@@ -674,7 +804,10 @@ pub fn draw(m: &Model, who: usize, gr: &[u8], pos: &[Vec3], nrm: &[Vec3], view: 
         let c = line(&f, iso, 0.8, eps * 0.5, 20 + u32::from(id));
         let mut frame = vec![];
         for c in &c {
-            let mut p: Vec<(Vec2, f32)> = c.p.iter().map(|p| (*p, if id == EYES { lw * 2.2 } else { lw * 1.1 })).collect();
+            let mut p: Vec<(Vec2, f32)> =
+                c.p.iter()
+                    .map(|p| (*p, if id == EYES { lw * 2.2 } else { lw * 1.1 }))
+                    .collect();
             p.push(p[0]);
             frame.push((p, Brush::wet(seed)));
         }
@@ -684,7 +817,11 @@ pub fn draw(m: &Model, who: usize, gr: &[u8], pos: &[Vec3], nrm: &[Vec3], view: 
         let col = if look.flash { INK } else { col };
         o.fill(&l, 1.0, |_, _| col);
     }
-    Some(Cel { sheet: o, at, metre })
+    Some(Cel {
+        sheet: o,
+        at,
+        metre,
+    })
 }
 
 fn s_at(s: &Sight, p: Vec2) -> Option<f32> {

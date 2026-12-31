@@ -60,6 +60,9 @@ pub struct Shot {
     pub view: View,
 }
 
+/// The drawing that is on the stand: its number, the sheet, where it hangs, how full the figure was.
+type Kept = (u32, Arc<Cel>, [Vec3; 4], f32);
+
 pub struct Film {
     show: Option<Show>,
     cast: Cast,
@@ -69,7 +72,7 @@ pub struct Film {
     /// no impact pictures
     pub calm: bool,
     lit: [f32; 4],
-    kept: Vec<Option<(u32, Arc<Cel>, [Vec3; 4], f32)>>,
+    kept: Vec<Option<Kept>>,
 }
 
 fn joints(cast: &Cast, b: &Body) -> [Vec3; 5] {
@@ -102,7 +105,10 @@ impl Film {
     /// The camera of the picture that shows at `t`.
     pub fn eye(&self, t: f32) -> Eye {
         match &self.show {
-            Some(s) => s.frame((t * FPS + 0.01).floor() / FPS, Sampling::default()).eye,
+            Some(s) => {
+                s.frame((t * FPS + 0.01).floor() / FPS, Sampling::default())
+                    .eye
+            }
             None => panic!("only the fight has a camera of its own"),
         }
     }
@@ -119,19 +125,25 @@ impl Film {
         let mut b = b.clone();
         let (strike, wind) = (e.map_or(0.0, |e| e.strike), b.charge);
         // what an animator exaggerates: the fist that comes at you, the arm that gathers strength
+        // and the arm that is only a streak
+        let far = if e.is_some_and(|e| e.smear) {
+            0.22
+        } else {
+            0.0
+        };
         let big = 1.0 + 0.28 * strike + 0.30 * wind;
         let s = if b.who == 1 {
             Shape {
                 hand: [big, 1.0 + 0.2 * strike],
-                fore: [1.0 + 0.20 * strike + 0.10 * wind, 1.0],
-                arm: [1.0 + 0.12 * strike, 1.0],
+                fore: [1.0 + 0.20 * strike + 0.10 * wind + far, 1.0],
+                arm: [1.0 + 0.12 * strike + 0.5 * far, 1.0],
                 head: 1.06,
                 ..Shape::default()
             }
         } else {
             Shape {
                 hand: [1.12 + 0.25 * strike; 2],
-                fore: [1.0 + 0.12 * strike; 2],
+                fore: [1.0 + 0.12 * strike + far; 2],
                 arm: [1.0 + 0.10 * strike; 2],
                 head: 1.12,
                 strips: 1.25,
@@ -143,7 +155,11 @@ impl Film {
         self.cast.skin(&b, &mut p, &mut n);
         let mid = b.root + vec3(0.0, 1.0, 0.0);
         let v = b.vel.truncate();
-        let k = if e.is_some() { (v.length() / 16.0).min(1.0) * 0.13 } else { 0.0 };
+        let k = if e.is_some() {
+            (v.length() / 16.0).min(1.0) * 0.13
+        } else {
+            0.0
+        };
         let dir = v.normalize_or_zero();
         let sq = e.map_or(0.0, |e| e.squash);
         for q in &mut p {
@@ -164,7 +180,15 @@ impl Film {
         for q in &mut n {
             *q = b.world.transform_vector3(*q);
         }
-        draw(&self.cast.models[b.who], b.who, &self.groups[b.who], &p, &n, view, &look)
+        draw(
+            &self.cast.models[b.who],
+            b.who,
+            &self.groups[b.who],
+            &p,
+            &n,
+            view,
+            &look,
+        )
     }
 
     /// Everything of the picture at `t`; the same between two pictures of the film.
@@ -202,7 +226,8 @@ impl Film {
                 jobs.push((i, key, d, e));
             }
         }
-        let flash = |i: usize, e: &Exposure| mood.impact && (e.struck > 0.0 || f.speed < 0.5 && i == 1);
+        let flash =
+            |i: usize, e: &Exposure| mood.impact && (e.struck > 0.0 || f.speed < 0.5 && i == 1);
         let this = &*self;
         let mut done = vec![];
         let (mut back, mut front) = (None, None);
@@ -224,9 +249,14 @@ impl Film {
                         if e.smear {
                             // multiples: where the weapon was a moment ago
                             for k in 1..=2 {
-                                let mut g = show.body(*i, e.pose - 0.016 * k as f32, Sampling::default());
+                                let mut g =
+                                    show.body(*i, e.pose - 0.016 * k as f32, Sampling::default());
                                 g.charge = 0.0;
-                                let look = Look { ghost: true, seed: look.seed + k, ..look };
+                                let look = Look {
+                                    ghost: true,
+                                    seed: look.seed + k,
+                                    ..look
+                                };
                                 if let Some(o) = this.cel(&g, None, view, look) {
                                     c = under(c, &o);
                                 }
@@ -264,18 +294,33 @@ impl Film {
             .iter()
             .filter(|h| h.age < 1.6)
             .min_by(|a, b| a.age.total_cmp(&b.age))
-            .map_or(0, |h| if h.hit.kind == Kind::Block { h.hit.victim } else { h.hit.attacker });
+            .map_or(0, |h| {
+                if h.hit.kind == Kind::Block {
+                    h.hit.victim
+                } else {
+                    h.hit.attacker
+                }
+            });
         if cards.len() == 2 && top == 0 {
             cards.reverse();
         }
         let (Some(back), Some(front)) = (back, front) else {
             panic!("a sheet is missing")
         };
-        Shot { back, front, cards, mood, view }
+        Shot {
+            back,
+            front,
+            cards,
+            mood,
+            view,
+        }
     }
 
     fn empty(&self) -> Shot {
-        panic!("no fight was asked for, {} figures at most", self.kept.len())
+        panic!(
+            "no fight was asked for, {} figures at most",
+            self.kept.len()
+        )
     }
 
     /// Line-ups and sheets of poses: every figure once.
@@ -325,17 +370,28 @@ fn under(a: Cel, b: &Cel) -> Cel {
     for c in [b, &a] {
         s.over(&c.sheet, (c.at.x - lo.x) as i32, (c.at.y - lo.y) as i32);
     }
-    Cel { sheet: s, at: lo, metre: a.metre }
+    Cel {
+        sheet: s,
+        at: lo,
+        metre: a.metre,
+    }
 }
 
 /// Decides for every picture which drawing it shows.
 fn sheet(cast: &Cast, show: &Show, f: usize) -> Vec<Exposure> {
     let n = (show.duration * FPS).ceil() as u32 + 1;
-    let at = |t: f32| joints(cast, &show.body(f, t.clamp(0.0, show.duration), Sampling::default()));
+    let at = |t: f32| {
+        joints(
+            cast,
+            &show.body(f, t.clamp(0.0, show.duration), Sampling::default()),
+        )
+    };
     // speed of the joints against the body's middle, metres a second
     let speed = |t: f32| {
         let (a, b) = (at(t - 0.01), at(t + 0.01));
-        (0..5).map(|i| a[i].distance(b[i]) / 0.02).fold(0.0, f32::max)
+        (0..5)
+            .map(|i| a[i].distance(b[i]) / 0.02)
+            .fold(0.0, f32::max)
     };
     let mut hits: Vec<(f32, f32, f32, f32)> = vec![];
     for h in &show.fight.hits {
@@ -350,7 +406,9 @@ fn sheet(cast: &Cast, show: &Show, f: usize) -> Vec<Exposure> {
     let mut i = 0;
     while i < n {
         let t = i as f32 / FPS;
-        let hit = hits.iter().find(|h| h.0 <= t + 0.001 && h.0 > t - 1.0 / FPS + 0.001);
+        let hit = hits
+            .iter()
+            .find(|h| h.0 <= t + 0.001 && h.0 > t - 1.0 / FPS + 0.001);
         let land = show
             .events
             .iter()
@@ -390,7 +448,9 @@ fn sheet(cast: &Cast, show: &Show, f: usize) -> Vec<Exposure> {
                 // lean to the extreme: the slowest moment within reach, not the in-between
                 let best = (0..=4)
                     .map(|k| t + (k as f32 / 4.0 - 0.15) * hold as f32 / FPS)
-                    .min_by(|a, b| (speed(*a) + 0.4 * hash((a * 991.0) as u32)).total_cmp(&speed(*b)));
+                    .min_by(|a, b| {
+                        (speed(*a) + 0.4 * hash((a * 991.0) as u32)).total_cmp(&speed(*b))
+                    });
                 e.pose = best.unwrap_or(t).clamp(0.0, show.duration - 0.05);
                 if let Some(h) = hits.iter().find(|h| h.0 > t && h.0 <= e.pose) {
                     e.pose = h.0 - 0.02;
@@ -407,12 +467,12 @@ fn sheet(cast: &Cast, show: &Show, f: usize) -> Vec<Exposure> {
         i += hold;
     }
     // still inside a hit stop: the contact stays, drawn again now and then
-    for i in 1..out.len() {
+    for (i, e) in out.iter_mut().enumerate().skip(1) {
         let t = i as f32 / FPS;
         if let Some(h) = hits.iter().find(|h| t > h.0 && t < h.0 + h.1) {
-            out[i].strike = h.2;
-            out[i].struck = h.3;
-            out[i].smear = false;
+            e.strike = h.2;
+            e.struck = h.3;
+            e.smear = false;
         }
     }
     out

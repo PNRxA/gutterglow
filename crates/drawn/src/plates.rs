@@ -20,14 +20,70 @@ pub struct Plate {
 
 /// From the back to the front.
 pub const PLATES: [Plate; 8] = [
-    Plate { name: "sky", mid: vec2(3.0, 13.0), size: vec2(170.0, 72.0), z: -70.0, dots: 21.0, flat: false },
-    Plate { name: "far", mid: vec2(3.0, 6.0), size: vec2(124.0, 46.0), z: -44.0, dots: 30.0, flat: false },
-    Plate { name: "street", mid: vec2(3.0, 5.0), size: vec2(76.0, 32.0), z: -20.0, dots: 52.0, flat: false },
-    Plate { name: "ropes", mid: vec2(2.0, 5.5), size: vec2(56.0, 22.0), z: -9.0, dots: 62.0, flat: false },
-    Plate { name: "cabin", mid: vec2(0.0, 1.2), size: vec2(4.4, 9.6), z: -0.1, dots: 150.0, flat: false },
-    Plate { name: "deck", mid: vec2(0.0, 0.0), size: vec2(17.2, 3.4), z: 0.0, dots: 120.0, flat: true },
-    Plate { name: "girder", mid: vec2(0.0, -2.0), size: vec2(18.6, 4.4), z: 1.7, dots: 120.0, flat: false },
-    Plate { name: "front", mid: vec2(0.0, 3.0), size: vec2(46.0, 16.0), z: 4.6, dots: 60.0, flat: false },
+    Plate {
+        name: "sky",
+        mid: vec2(3.0, 13.0),
+        size: vec2(170.0, 72.0),
+        z: -70.0,
+        dots: 21.0,
+        flat: false,
+    },
+    Plate {
+        name: "far",
+        mid: vec2(3.0, 6.0),
+        size: vec2(124.0, 46.0),
+        z: -44.0,
+        dots: 30.0,
+        flat: false,
+    },
+    Plate {
+        name: "street",
+        mid: vec2(3.0, 5.0),
+        size: vec2(76.0, 32.0),
+        z: -20.0,
+        dots: 52.0,
+        flat: false,
+    },
+    Plate {
+        name: "ropes",
+        mid: vec2(2.0, 5.5),
+        size: vec2(56.0, 22.0),
+        z: -9.0,
+        dots: 62.0,
+        flat: false,
+    },
+    Plate {
+        name: "cabin",
+        mid: vec2(0.0, 1.2),
+        size: vec2(4.4, 9.6),
+        z: -0.1,
+        dots: 150.0,
+        flat: false,
+    },
+    Plate {
+        name: "deck",
+        mid: vec2(0.0, 0.0),
+        size: vec2(17.2, 3.4),
+        z: 0.0,
+        dots: 120.0,
+        flat: true,
+    },
+    Plate {
+        name: "girder",
+        mid: vec2(0.0, -2.0),
+        size: vec2(18.6, 4.4),
+        z: 1.7,
+        dots: 120.0,
+        flat: false,
+    },
+    Plate {
+        name: "front",
+        mid: vec2(0.0, 3.0),
+        size: vec2(46.0, 16.0),
+        z: 4.6,
+        dots: 60.0,
+        flat: false,
+    },
 ];
 
 struct Sheet {
@@ -38,7 +94,10 @@ struct Sheet {
 impl Sheet {
     fn new(p: Plate) -> Self {
         let s = p.size * p.dots;
-        Self { p, c: Canvas::new(s.x as usize, s.y as usize) }
+        Self {
+            p,
+            c: Canvas::new(s.x as usize, s.y as usize),
+        }
     }
     fn at(&self, x: f32, y: f32) -> Vec2 {
         let d = vec2(x, y) - self.p.mid;
@@ -52,8 +111,18 @@ impl Sheet {
     }
     fn rect(&mut self, x0: f32, y0: f32, x1: f32, y1: f32, c: impl Fn(f32) -> Rgb) {
         // nothing in this town is quite straight
-        let j = |k: f32| (noise(x0 * 7.1 + k * 3.3, y0 * 5.3 + k, 9) - 0.5) * 0.03 * (x1 - x0).abs().min(6.0);
-        self.shape(&[(x0 + j(1.0), y0), (x1 + j(2.0), y0), (x1 + j(3.0), y1 + j(4.0)), (x0 + j(5.0), y1 + j(6.0))], c);
+        let j = |k: f32| {
+            (noise(x0 * 7.1 + k * 3.3, y0 * 5.3 + k, 9) - 0.5) * 0.03 * (x1 - x0).abs().min(6.0)
+        };
+        self.shape(
+            &[
+                (x0 + j(1.0), y0),
+                (x1 + j(2.0), y0),
+                (x1 + j(3.0), y1 + j(4.0)),
+                (x0 + j(5.0), y1 + j(6.0)),
+            ],
+            c,
+        );
     }
     /// A brush line in metres.
     fn line(&mut self, p: &[(f32, f32)], w: f32, c: Rgb, dry: f32, a: f32, seed: u32) {
@@ -63,20 +132,50 @@ impl Sheet {
             l.extend((1..=5).map(|i| a.lerp(b, i as f32 / 5.0)));
         }
         let r = (w * self.p.dots * 0.5).max(0.7);
-        self.c.stroke(&pressed(&l, r, 0.08, 0.15, seed), Brush { dry, fade: dry, rough: 0.3, seed }, a, c);
+        self.c.stroke(
+            &pressed(&l, r, 0.08, 0.15, seed),
+            Brush {
+                dry,
+                fade: dry,
+                rough: 0.3,
+                seed,
+            },
+            a,
+            c,
+        );
     }
     /// A hanging rope.
     fn rope(&mut self, a: (f32, f32), b: (f32, f32), sag: f32, w: f32, c: Rgb, seed: u32) {
         let p: Vec<_> = (0..=16)
             .map(|i| i as f32 / 16.0)
-            .map(|t| (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t - sag * 4.0 * t * (1.0 - t)))
+            .map(|t| {
+                (
+                    a.0 + (b.0 - a.0) * t,
+                    a.1 + (b.1 - a.1) * t - sag * 4.0 * t * (1.0 - t),
+                )
+            })
             .collect();
         let l: Vec<(Vec2, f32)> = p
             .iter()
             .enumerate()
-            .map(|(i, p)| (self.at(p.0, p.1), (w * self.p.dots * 0.5 * (0.8 + 0.4 * hash(seed + i as u32))).max(0.7)))
+            .map(|(i, p)| {
+                (
+                    self.at(p.0, p.1),
+                    (w * self.p.dots * 0.5 * (0.8 + 0.4 * hash(seed + i as u32))).max(0.7),
+                )
+            })
             .collect();
-        self.c.stroke(&l, Brush { dry: 0.0, fade: 0.0, rough: 0.2, seed }, 1.0, c);
+        self.c.stroke(
+            &l,
+            Brush {
+                dry: 0.0,
+                fade: 0.0,
+                rough: 0.2,
+                seed,
+            },
+            1.0,
+            c,
+        );
     }
 }
 
@@ -97,7 +196,10 @@ fn brushed(l: &Canvas, sizes: &[f32], way: impl Fn(Vec2) -> Vec2, var: f32, seed
     let mut n = seed;
     for (level, s) in sizes.iter().enumerate() {
         let step = s * 1.15;
-        let (nx, ny) = ((l.w as f32 / step) as u32 + 2, (l.h as f32 / step) as u32 + 2);
+        let (nx, ny) = (
+            (l.w as f32 / step) as u32 + 2,
+            (l.h as f32 / step) as u32 + 2,
+        );
         let mut order: Vec<u32> = (0..nx * ny).collect();
         order.sort_by_key(|i| (hash(i * 3 + seed + level as u32) * 1e6) as u32);
         for i in order {
@@ -136,20 +238,42 @@ fn brushed(l: &Canvas, sizes: &[f32], way: impl Fn(Vec2) -> Vec2, var: f32, seed
             let bend = vec2(-d.y, d.x) * (hash(n + 4) - 0.5) * s * 0.5;
             let r = s * (0.45 + 0.25 * hash(n + 5));
             let st = [(a, r * 0.8), (a.lerp(b, 0.5) + bend, r), (b, r * 0.7)];
-            o.stroke(&st, Brush { dry: 0.10, fade: 0.38, rough: 0.35, seed: n }, 0.92, jitter(c, var, n + 6));
+            o.stroke(
+                &st,
+                Brush {
+                    dry: 0.10,
+                    fade: 0.38,
+                    rough: 0.35,
+                    seed: n,
+                },
+                0.92,
+                jitter(c, var, n + 6),
+            );
         }
     }
     // the edge of the layout, but frayed as a brush leaves it
     for y in 0..o.h {
         for x in 0..o.w {
             let p = vec2(x as f32, y as f32);
-            let k = sizes[sizes.len() - 1] * 0.45;
-            let q = vec2(noise(p.x / 9.0, p.y / 9.0, 5) - 0.5, noise(p.x / 9.0, p.y / 9.0, 6) - 0.5) * k * 2.0;
+            let k = sizes[sizes.len() - 1] * 0.24;
+            let q = vec2(
+                noise(p.x / 9.0, p.y / 9.0, 5) - 0.5,
+                noise(p.x / 9.0, p.y / 9.0, 6) - 0.5,
+            ) * k
+                * 2.0;
             let a = look(p + q)[3];
             let v = &mut o.px[y * l.w + x];
             // unpainted spots show the first wash
-            let w = if look(p)[3] > 0.3 { look(p) } else { look(p + q) };
-            let w = if w[3] > 0.01 { [w[0] / w[3], w[1] / w[3], w[2] / w[3]] } else { [v[0], v[1], v[2]] };
+            let w = if look(p)[3] > 0.3 {
+                look(p)
+            } else {
+                look(p + q)
+            };
+            let w = if w[3] > 0.01 {
+                [w[0] / w[3], w[1] / w[3], w[2] / w[3]]
+            } else {
+                [v[0], v[1], v[2]]
+            };
             let u = 1.0 - v[3];
             for i in 0..3 {
                 v[i] = (v[i] + w[i] * u) * a;
@@ -183,7 +307,11 @@ fn sky(p: Plate) -> Canvas {
             c = mix(c, rgb(0xc4b195), e * 0.35 * (1.0 - t));
             let d = (vec2(x as f32, y as f32) - sun).length() / p.dots;
             c = mix(c, rgb(0xd9c093), 0.55 * smooth(16.0, 3.0, d));
-            c = mix(c, rgb(0xecd9ad), smooth(3.7, 3.4, d) * smooth(0.25, 0.6, cloud + 0.18));
+            c = mix(
+                c,
+                rgb(0xecd9ad),
+                smooth(3.7, 3.4, d) * smooth(0.25, 0.6, cloud + 0.18),
+            );
             c = mix(c, HAZE, smooth(4.0, -10.0, up));
             s.c.px[y * w + x] = [c[0], c[1], c[2], 1.0];
         }
@@ -196,7 +324,8 @@ fn sky(p: Plate) -> Canvas {
         |q| {
             let e = q / d - sun;
             let r = smooth(14.0, 4.0, e.length());
-            vec2(1.0, 0.25 * (noise(q.x / 260.0, q.y / 200.0, 8) - 0.5)) * (1.0 - r) + e.perp().normalize_or_zero() * r
+            vec2(1.0, 0.25 * (noise(q.x / 260.0, q.y / 200.0, 8) - 0.5)) * (1.0 - r)
+                + e.perp().normalize_or_zero() * r
         },
         0.10,
         1,
@@ -204,6 +333,7 @@ fn sky(p: Plate) -> Canvas {
 }
 
 /// One house: front, roof with what stands on it, windows as marks.
+#[allow(clippy::too_many_arguments)]
 fn house(s: &mut Sheet, x: f32, w: f32, top: f32, c: Rgb, fog: (f32, f32), detail: f32, seed: u32) {
     let h = |k: u32| hash(seed * 23 + k);
     let c = mix(c, [RUST, MOSS, PLUM, HAZE][(h(0) * 3.99) as usize], 0.20);
@@ -215,40 +345,101 @@ fn house(s: &mut Sheet, x: f32, w: f32, top: f32, c: Rgb, fog: (f32, f32), detai
     s.rect(x, low, x + w, top, mist(c));
     s.rect(x, low, x + w * (0.16 + 0.2 * h(1)), top, mist(pale));
     s.rect(x + w * 0.8, low, x + w, top, mist(mix(c, NIGHT, 0.25)));
-    match (h(2) * 5.0) as u32 {
+    let roof = (h(2) * 5.0) as u32;
+    // far away a mast is only a scratch
+    match if detail < 0.1 && roof == 3 { 4 } else { roof } {
         0 => {
             // water tank on legs
             let (a, b, r) = (x + w * 0.5, top + w * 0.22, w * 0.2);
             for k in [-0.8, 0.0, 0.8] {
-                s.line(&[(a + r * k, top), (a + r * k * 0.9, b)], w * 0.025, deep, 0.0, 1.0, seed);
+                s.line(
+                    &[(a + r * k, top), (a + r * k * 0.9, b)],
+                    w * 0.05,
+                    deep,
+                    0.0,
+                    1.0,
+                    seed,
+                );
             }
             s.rect(a - r, b, a + r, b + r * 1.5, mist(deep));
-            s.shape(&[(a - r * 1.15, b + r * 1.45), (a + r * 1.15, b + r * 1.45), (a, b + r * 2.2)], mist(mix(deep, RUST, 0.4)));
+            s.shape(
+                &[
+                    (a - r * 1.15, b + r * 1.45),
+                    (a + r * 1.15, b + r * 1.45),
+                    (a, b + r * 2.2),
+                ],
+                mist(mix(deep, RUST, 0.4)),
+            );
         }
         1 => {
             // gable
-            s.shape(&[(x - 0.1 * w, top), (x + w * 1.08, top), (x + w * 0.6, top + w * 0.42)], mist(deep));
+            s.shape(
+                &[
+                    (x - 0.1 * w, top),
+                    (x + w * 1.08, top),
+                    (x + w * 0.6, top + w * 0.42),
+                ],
+                mist(deep),
+            );
         }
         2 => {
             // chimneys
             for k in 0..3 {
                 let a = x + w * (0.15 + 0.3 * k as f32 + 0.1 * h(20 + k));
-                s.rect(a, top, a + w * 0.09, top + w * (0.2 + 0.4 * h(30 + k)), mist(deep));
+                s.rect(
+                    a,
+                    top,
+                    a + w * 0.09,
+                    top + w * (0.2 + 0.4 * h(30 + k)),
+                    mist(deep),
+                );
             }
         }
         3 => {
             // a stair head, a mast with wires
-            s.rect(x + w * 0.1, top, x + w * 0.55, top + w * 0.22, mist(mix(c, deep, 0.6)));
-            s.line(&[(x + w * 0.75, top), (x + w * 0.76, top + w * 0.9)], w * 0.02, deep, 0.0, 1.0, seed);
+            s.rect(
+                x + w * 0.1,
+                top,
+                x + w * 0.55,
+                top + w * 0.22,
+                mist(mix(c, deep, 0.6)),
+            );
+            s.line(
+                &[(x + w * 0.75, top), (x + w * 0.76, top + w * 0.9)],
+                w * 0.02,
+                deep,
+                0.0,
+                1.0,
+                seed,
+            );
             for k in 0..3 {
                 let y = top + w * (0.5 + 0.13 * k as f32);
-                s.line(&[(x + w * 0.63, y), (x + w * 0.89, y + 0.02)], w * 0.015, deep, 0.0, 1.0, seed);
+                s.line(
+                    &[(x + w * 0.63, y), (x + w * 0.89, y + 0.02)],
+                    w * 0.015,
+                    deep,
+                    0.0,
+                    1.0,
+                    seed,
+                );
             }
         }
         _ => {
             // one more storey, set back, patched with sheet iron
-            s.rect(x + w * 0.15, top, x + w * 0.8, top + w * 0.3, mist(mix(c, RUST, 0.35)));
-            s.rect(x + w * 0.1, top + w * 0.28, x + w * 0.86, top + w * 0.33, mist(deep));
+            s.rect(
+                x + w * 0.15,
+                top,
+                x + w * 0.8,
+                top + w * 0.3,
+                mist(mix(c, RUST, 0.35)),
+            );
+            s.rect(
+                x + w * 0.1,
+                top + w * 0.28,
+                x + w * 0.86,
+                top + w * 0.33,
+                mist(deep),
+            );
         }
     }
     if detail < 0.1 {
@@ -269,16 +460,41 @@ fn house(s: &mut Sheet, x: f32, w: f32, top: f32, c: Rgb, fog: (f32, f32), detai
             }
             let a = x + (i as f32 + 0.5) * w / nx as f32 + 0.1 * (hash(k + 5) - 0.5);
             let lit = hash(k + 1) > 0.93;
-            let g = if lit { mix(OCHRE, HAZE, 0.15) } else { mix(c, NIGHT, 0.55) };
+            let g = if lit {
+                mix(OCHRE, HAZE, 0.15)
+            } else {
+                mix(c, NIGHT, 0.55)
+            };
             let g = mix(g, HAZE, f);
             s.line(&[(a, y + 0.95), (a + 0.02, y)], 0.52, g, 0.12, 0.9, k);
-            s.line(&[(a - 0.34, y - 0.06), (a + 0.36, y - 0.04)], 0.09, mix(pale, HAZE, f), 0.2, 0.8, k + 1);
+            s.line(
+                &[(a - 0.34, y - 0.06), (a + 0.36, y - 0.04)],
+                0.09,
+                mix(pale, HAZE, f),
+                0.2,
+                0.8,
+                k + 1,
+            );
         }
         if hash(seed + j * 7) > 0.8 {
             // a balcony of pipes, washing on it
             let g = mix(deep, HAZE, f);
-            s.line(&[(x + w * 0.1, y - 0.2), (x + w * 0.92, y - 0.24)], 0.12, g, 0.1, 1.0, seed + j);
-            s.line(&[(x + w * 0.1, y + 0.55), (x + w * 0.92, y + 0.5)], 0.05, g, 0.1, 1.0, seed + j + 1);
+            s.line(
+                &[(x + w * 0.1, y - 0.2), (x + w * 0.92, y - 0.24)],
+                0.12,
+                g,
+                0.1,
+                1.0,
+                seed + j,
+            );
+            s.line(
+                &[(x + w * 0.1, y + 0.55), (x + w * 0.92, y + 0.5)],
+                0.05,
+                g,
+                0.1,
+                1.0,
+                seed + j + 1,
+            );
         }
     }
 }
@@ -312,17 +528,49 @@ fn far(p: Plate) -> Canvas {
         }
     }
     for y in [6.0, 10.0, 15.0] {
-        s.line(&[(19.7, y), (27.0, y + 0.25), (34.0, y)], 0.4, c, 0.0, 1.0, y as u32);
+        s.line(
+            &[(19.7, y), (27.0, y + 0.25), (34.0, y)],
+            0.4,
+            c,
+            0.0,
+            1.0,
+            y as u32,
+        );
     }
-    s.shape(&[(-27.6, -4.0), (-24.4, -4.0), (-25.0, 19.0), (-26.8, 19.0)], |y| mix(c, HAZE, smooth(9.0, -4.0, y)));
+    s.shape(
+        &[(-27.6, -4.0), (-24.4, -4.0), (-25.0, 19.0), (-26.8, 19.0)],
+        |y| mix(c, HAZE, smooth(9.0, -4.0, y)),
+    );
     s.rect(-27.1, 18.2, -24.7, 19.0, |_| rgb(0x5f5462));
-    let mut o = brushed(&s.c, &[30.0, 15.0, 8.0], |q| if noise(q.x / 90.0, q.y / 90.0, 3) > 0.35 { vec2(0.06, 1.0) } else { vec2(1.0, 0.05) }, 0.09, 2);
+    let mut o = brushed(
+        &s.c,
+        &[30.0, 15.0, 8.0],
+        |q| {
+            if noise(q.x / 90.0, q.y / 90.0, 3) > 0.35 {
+                vec2(0.06, 1.0)
+            } else {
+                vec2(1.0, 0.05)
+            }
+        },
+        0.09,
+        2,
+    );
     std::mem::swap(&mut s.c, &mut o);
     for i in 0..26 {
         let t = i as f32 / 26.0;
-        let (x, y) = (-25.9 + 9.0 * t.powf(1.3) + 0.8 * hash(i), 19.4 + 5.0 * t.powf(0.7));
+        let (x, y) = (
+            -25.9 + 9.0 * t.powf(1.3) + 0.8 * hash(i),
+            19.4 + 5.0 * t.powf(0.7),
+        );
         let r = 0.7 + 2.2 * t;
-        s.line(&[(x - r, y - 0.3 * r), (x, y + 0.35 * r), (x + r, y)], r * 1.1, mix(rgb(0x6d6169), HAZE, t), 0.32, 0.65 * (1.0 - t), i + 600);
+        s.line(
+            &[(x - r, y - 0.3 * r), (x, y + 0.35 * r), (x + r, y)],
+            r * 1.1,
+            mix(rgb(0x6d6169), HAZE, t),
+            0.32,
+            0.65 * (1.0 - t),
+            i + 600,
+        );
     }
     s.c
 }
@@ -362,7 +610,19 @@ fn street(p: Plate) -> Canvas {
             x += 5.2;
         }
     }
-    let mut o = brushed(&s.c, &[26.0, 14.0, 7.0], |q| if noise(q.x / 70.0, q.y / 70.0, 3) > 0.3 { vec2(0.05, 1.0) } else { vec2(1.0, 0.08) }, 0.11, 3);
+    let mut o = brushed(
+        &s.c,
+        &[26.0, 14.0, 7.0],
+        |q| {
+            if noise(q.x / 70.0, q.y / 70.0, 3) > 0.3 {
+                vec2(0.05, 1.0)
+            } else {
+                vec2(1.0, 0.08)
+            }
+        },
+        0.11,
+        3,
+    );
     std::mem::swap(&mut s.c, &mut o);
     // signs, their colours long washed out
     for (x, y, w, h, c) in [
@@ -375,15 +635,33 @@ fn street(p: Plate) -> Canvas {
         let up = h > w;
         for k in 0..4 {
             let t = (k as f32 + 0.6) / 4.4;
-            let (a, b) = if up { (x + w * 0.5, y + h * (1.0 - t)) } else { (x + w * t, y + h * 0.5) };
+            let (a, b) = if up {
+                (x + w * 0.5, y + h * (1.0 - t))
+            } else {
+                (x + w * t, y + h * 0.5)
+            };
             let r = w.min(h) * 0.26;
             // letters of no language
             for j in 0..3 {
                 let q = |i: u32| (hash(k * 17 + j * 5 + i + (x * 3.0) as u32) - 0.5) * 2.0 * r;
-                s.line(&[(a + q(0), b + q(1)), (a + q(2), b + q(3))], r * 0.42, rgb(0xc7b594), 0.15, 0.85, k * 9 + j);
+                s.line(
+                    &[(a + q(0), b + q(1)), (a + q(2), b + q(3))],
+                    r * 0.42,
+                    rgb(0xc7b594),
+                    0.15,
+                    0.85,
+                    k * 9 + j,
+                );
             }
         }
-        s.line(&[(x, y), (x, y + h), (x + w, y + h)], 0.07, NIGHT, 0.2, 0.9, k_of(x));
+        s.line(
+            &[(x, y), (x, y + h), (x + w, y + h)],
+            0.07,
+            NIGHT,
+            0.2,
+            0.9,
+            k_of(x),
+        );
     }
     s.c
 }
@@ -414,8 +692,18 @@ fn ropes(p: Plate) -> Canvas {
         let h = |k: u32| hash(i * 7 + k + 80);
         if i % 5 != 4 {
             let (w, l) = (0.32 + 0.25 * h(0), 0.7 + 0.8 * h(1));
-            let c = [rgb(0x6d5a5c), rgb(0x5a6467), rgb(0x7d6d5c), rgb(0x57495a)][(h(2) * 3.99) as usize];
-            s.shape(&[(x - w, y), (x + w, y - 0.05), (x + w * 0.9 - 0.2, y - l), (x - w * 0.2 - 0.15, y - l * 0.86), (x - w * 0.9 - 0.2, y - l * 1.04)], |_| c);
+            let c = [rgb(0x6d5a5c), rgb(0x5a6467), rgb(0x7d6d5c), rgb(0x57495a)]
+                [(h(2) * 3.99) as usize];
+            s.shape(
+                &[
+                    (x - w, y),
+                    (x + w, y - 0.05),
+                    (x + w * 0.9 - 0.2, y - l),
+                    (x - w * 0.2 - 0.15, y - l * 0.86),
+                    (x - w * 0.9 - 0.2, y - l * 1.04),
+                ],
+                |_| c,
+            );
         }
     }
     s.rope((-26.0, 8.6), (-11.0, 9.6), 1.0, 0.05, c, 40);
@@ -425,7 +713,13 @@ fn ropes(p: Plate) -> Canvas {
     s.rect(x - 1.35, y - 0.55, x + 1.35, y - 0.35, |_| rgb(0x40364a));
     s.line(&[(x, y - 0.4), (x, y + 0.75)], 0.12, c, 0.0, 1.0, 4);
     for k in 0..3 {
-        s.rect(x - 1.0 + 0.7 * k as f32, y - 1.35, x - 0.45 + 0.7 * k as f32, y - 0.75, |_| rgb(0x9b8a78));
+        s.rect(
+            x - 1.0 + 0.7 * k as f32,
+            y - 1.35,
+            x - 0.45 + 0.7 * k as f32,
+            y - 0.75,
+            |_| rgb(0x9b8a78),
+        );
     }
     brushed(&s.c, &[7.0, 4.0], |_| vec2(1.0, 0.1), 0.10, 4)
 }
@@ -436,34 +730,119 @@ fn cabin(p: Plate) -> Canvas {
     let (body, roof) = (rgb(0x5e4a4a), rgb(0x857468));
     let r = 1.6;
     let b = -1.45;
-    s.shape(&[(-1.42, -0.2), (1.42, -0.2), (1.46, b + 0.25), (1.2, b), (-1.2, b), (-1.46, b + 0.25)], |_| body);
+    s.shape(
+        &[
+            (-1.42, -0.2),
+            (1.42, -0.2),
+            (1.46, b + 0.25),
+            (1.2, b),
+            (-1.2, b),
+            (-1.46, b + 0.25),
+        ],
+        |_| body,
+    );
     s.rect(-1.42, -0.98, 1.44, -0.86, |_| rgb(0x8a7560));
     s.rect(-1.42, b + 0.05, 1.42, b + 0.28, |_| rgb(0x43363f));
     for k in 0..4 {
         let x = -1.24 + 0.66 * k as f32;
-        s.rect(x, -0.82, x + 0.5, -0.34, |y| mix(rgb(0x8f8170), rgb(0xbda77f), smooth(-0.8, -0.35, y)));
+        s.rect(x, -0.82, x + 0.5, -0.34, |y| {
+            mix(rgb(0x8f8170), rgb(0xbda77f), smooth(-0.8, -0.35, y))
+        });
     }
     s.rect(-r, -0.24, r, 0.0, |_| rgb(0x3a3040));
     s.rect(-r, -0.10, r, 0.01, |_| roof);
     // hanger
-    s.shape(&[(-0.16, 0.0), (0.16, 0.0), (0.07, 1.3), (-0.07, 1.3)], |_| rgb(0x574b58));
-    let mut o = brushed(&s.c, &[24.0, 12.0, 6.0], |q| if noise(q.x / 60.0, q.y / 60.0, 3) > 0.5 { vec2(0.05, 1.0) } else { vec2(1.0, 0.03) }, 0.13, 5);
+    s.shape(
+        &[(-0.16, 0.0), (0.16, 0.0), (0.07, 1.3), (-0.07, 1.3)],
+        |_| rgb(0x574b58),
+    );
+    let mut o = brushed(
+        &s.c,
+        &[24.0, 12.0, 6.0],
+        |q| {
+            if noise(q.x / 60.0, q.y / 60.0, 3) > 0.5 {
+                vec2(0.05, 1.0)
+            } else {
+                vec2(1.0, 0.03)
+            }
+        },
+        0.13,
+        5,
+    );
     std::mem::swap(&mut s.c, &mut o);
     for x in [-0.1, 0.1] {
-        s.line(&[(x, 1.2), (x * 0.6, 3.6), (x * 0.4, 6.0)], 0.055, rgb(0x4d4250), 0.0, 1.0, 4);
+        s.line(
+            &[(x, 1.2), (x * 0.6, 3.6), (x * 0.4, 6.0)],
+            0.055,
+            rgb(0x4d4250),
+            0.0,
+            1.0,
+            4,
+        );
     }
     // lines, rust, a number nobody reads
-    s.line(&[(-1.62, -0.25), (0.0, -0.23), (1.62, -0.25)], 0.05, NIGHT, 0.1, 1.0, 1);
-    s.line(&[(-1.42, -0.25), (-1.47, b + 0.25), (-1.2, b), (1.2, b), (1.47, b + 0.25), (1.42, -0.25)], 0.05, NIGHT, 0.1, 1.0, 2);
+    s.line(
+        &[(-1.62, -0.25), (0.0, -0.23), (1.62, -0.25)],
+        0.05,
+        NIGHT,
+        0.1,
+        1.0,
+        1,
+    );
+    s.line(
+        &[
+            (-1.42, -0.25),
+            (-1.47, b + 0.25),
+            (-1.2, b),
+            (1.2, b),
+            (1.47, b + 0.25),
+            (1.42, -0.25),
+        ],
+        0.05,
+        NIGHT,
+        0.1,
+        1.0,
+        2,
+    );
     for k in 0..4 {
         let x = -1.24 + 0.66 * k as f32;
-        s.line(&[(x, -0.34), (x, -0.82), (x + 0.5, -0.82), (x + 0.5, -0.34), (x, -0.34)], 0.045, NIGHT, 0.1, 1.0, 30 + k);
-        s.line(&[(x + 0.12, -0.45), (x + 0.3, -0.75)], 0.05, rgb(0xd8c69f), 0.3, 0.7, 40 + k);
+        s.line(
+            &[
+                (x, -0.34),
+                (x, -0.82),
+                (x + 0.5, -0.82),
+                (x + 0.5, -0.34),
+                (x, -0.34),
+            ],
+            0.045,
+            NIGHT,
+            0.1,
+            1.0,
+            30 + k,
+        );
+        s.line(
+            &[(x + 0.12, -0.45), (x + 0.3, -0.75)],
+            0.05,
+            rgb(0xd8c69f),
+            0.3,
+            0.7,
+            40 + k,
+        );
     }
     for k in 0..16 {
         let x = -1.35 + 2.7 * hash(k * 3);
         let l = 0.15 + 0.45 * hash(k * 3 + 1);
-        s.line(&[(x, -0.26 - 0.6 * hash(k)), (x + 0.02, -0.3 - 0.6 * hash(k) - l)], 0.05, RUST, 0.35, 0.7, k + 60);
+        s.line(
+            &[
+                (x, -0.26 - 0.6 * hash(k)),
+                (x + 0.02, -0.3 - 0.6 * hash(k) - l),
+            ],
+            0.05,
+            RUST,
+            0.35,
+            0.7,
+            k + 60,
+        );
     }
     // the edge one stands on: a bright worn lip
     s.rope((-r, -0.03), (r, -0.03), 0.0, 0.06, rgb(0xdac7a2), 9);
@@ -483,7 +862,9 @@ fn deck(p: Plate) -> Canvas {
         let y = -1.7 + 3.4 * k as f32 / 12.0;
         l.push((e + 0.18 * hash(k + 50), y));
     }
-    s.shape(&l, |y| mix(rgb(0x8d7f79), rgb(0x9d8d80), smooth(1.7, -1.7, y)));
+    s.shape(&l, |y| {
+        mix(rgb(0x8d7f79), rgb(0x9d8d80), smooth(1.7, -1.7, y))
+    });
     // setts, rail by rail
     for j in 0..9 {
         let y = 1.55 - 0.39 * j as f32;
@@ -491,21 +872,66 @@ fn deck(p: Plate) -> Canvas {
         while x < e - 0.2 {
             let w = 0.45 + 0.35 * hash((x * 91.0) as i32 as u32 + j);
             let k = (x * 37.0) as i32 as u32 + j * 7;
-            let c = jitter(mix(rgb(0x8d7f79), [rgb(0x77696b), rgb(0xa39382), rgb(0x7f7a75)][(hash(k) * 2.99) as usize], 0.75), 0.12, k);
+            let c = jitter(
+                mix(
+                    rgb(0x8d7f79),
+                    [rgb(0x77696b), rgb(0xa39382), rgb(0x7f7a75)][(hash(k) * 2.99) as usize],
+                    0.75,
+                ),
+                0.12,
+                k,
+            );
             s.rect(x + 0.03, y - 0.34, (x + w - 0.03).min(e), y, |_| c);
             x += w;
         }
     }
-    let mut o = brushed(&s.c, &[22.0, 11.0], |q| if noise(q.x / 80.0, q.y / 30.0, 3) > 0.25 { vec2(1.0, 0.05) } else { vec2(0.2, 1.0) }, 0.12, 6);
+    let mut o = brushed(
+        &s.c,
+        &[22.0, 11.0],
+        |q| {
+            if noise(q.x / 80.0, q.y / 30.0, 3) > 0.25 {
+                vec2(1.0, 0.05)
+            } else {
+                vec2(0.2, 1.0)
+            }
+        },
+        0.12,
+        6,
+    );
     std::mem::swap(&mut s.c, &mut o);
     for y in [0.75, -0.45] {
-        s.line(&[(-e - 0.1, y - 0.07), (0.0, y - 0.08), (e + 0.1, y - 0.07)], 0.12, rgb(0x4a4049), 0.05, 1.0, 3);
-        s.line(&[(-e, y), (0.0, y), (e, y)], 0.09, rgb(0xb9a68c), 0.1, 1.0, 4);
+        s.line(
+            &[(-e - 0.1, y - 0.07), (0.0, y - 0.08), (e + 0.1, y - 0.07)],
+            0.12,
+            rgb(0x4a4049),
+            0.05,
+            1.0,
+            3,
+        );
+        s.line(
+            &[(-e, y), (0.0, y), (e, y)],
+            0.09,
+            rgb(0xb9a68c),
+            0.1,
+            1.0,
+            4,
+        );
     }
     for k in 0..26 {
         let (x, y) = (-e + 2.0 * e * hash(k * 5), -1.5 + 3.0 * hash(k * 5 + 1));
         let w = 0.3 + 0.9 * hash(k * 5 + 2);
-        s.line(&[(x, y), (x + w, y + 0.05)], 0.10, if k % 3 == 0 { rgb(0xb8a78f) } else { rgb(0x5a4d56) }, 0.45, 0.6, k + 9);
+        s.line(
+            &[(x, y), (x + w, y + 0.05)],
+            0.10,
+            if k % 3 == 0 {
+                rgb(0xb8a78f)
+            } else {
+                rgb(0x5a4d56)
+            },
+            0.45,
+            0.6,
+            k + 9,
+        );
     }
     s.c
 }
@@ -550,7 +976,15 @@ fn girder(p: Plate) -> Canvas {
         let (a, b) = (at(k), at(k + 1));
         let q = |x0: f32, y0: f32, x1: f32, y1: f32, w: f32, s: &mut Sheet| {
             let d = vec2(x1 - x0, y1 - y0).normalize().perp() * w * 0.5;
-            s.shape(&[(x0 + d.x, y0 + d.y), (x1 + d.x, y1 + d.y), (x1 - d.x, y1 - d.y), (x0 - d.x, y0 - d.y)], |y| mix(iron, HAZE, 0.30 * smooth(-1.4, -3.2, y)));
+            s.shape(
+                &[
+                    (x0 + d.x, y0 + d.y),
+                    (x1 + d.x, y1 + d.y),
+                    (x1 - d.x, y1 - d.y),
+                    (x0 - d.x, y0 - d.y),
+                ],
+                |y| mix(iron, HAZE, 0.30 * smooth(-1.4, -3.2, y)),
+            );
         };
         q(a, low(a), b, low(b), 0.2, &mut s);
         q(a, -1.3, a, low(a), 0.13, &mut s);
@@ -560,7 +994,19 @@ fn girder(p: Plate) -> Canvas {
             q(a, low(a), b, -1.35, 0.12, &mut s);
         }
     }
-    let mut o = brushed(&s.c, &[20.0, 10.0, 6.0], |q| if noise(q.x / 60.0, q.y / 40.0, 3) > 0.35 { vec2(1.0, 0.04) } else { vec2(0.05, 1.0) }, 0.14, 7);
+    let mut o = brushed(
+        &s.c,
+        &[20.0, 10.0, 6.0],
+        |q| {
+            if noise(q.x / 60.0, q.y / 40.0, 3) > 0.35 {
+                vec2(1.0, 0.04)
+            } else {
+                vec2(0.05, 1.0)
+            }
+        },
+        0.14,
+        7,
+    );
     std::mem::swap(&mut s.c, &mut o);
     // things that hang down: roots of cable, bent rails at the ends
     for k in 0..15 {
@@ -568,20 +1014,65 @@ fn girder(p: Plate) -> Canvas {
         let y = -1.2 - 1.2 * hash(k);
         let l = 0.5 + 1.3 * hash(k * 3 + 1);
         let b = 0.3 * (hash(k + 70) - 0.5);
-        s.line(&[(x, y), (x + b, y - l * 0.6), (x + b * 0.4, y - l)], 0.045, iron, 0.1, 0.9, k);
+        s.line(
+            &[(x, y), (x + b, y - l * 0.6), (x + b * 0.4, y - l)],
+            0.045,
+            iron,
+            0.1,
+            0.9,
+            k,
+        );
     }
     for sg in [-1.0, 1.0] {
         let y = -0.12;
-        s.line(&[(sg * (e - 0.3), y), (sg * (e + 0.55), y - 0.02), (sg * (e + 0.95), y - 0.35)], 0.09, rgb(0x2c2433), 0.0, 1.0, 5);
+        s.line(
+            &[
+                (sg * (e - 0.3), y),
+                (sg * (e + 0.55), y - 0.02),
+                (sg * (e + 0.95), y - 0.35),
+            ],
+            0.09,
+            rgb(0x2c2433),
+            0.0,
+            1.0,
+            5,
+        );
         for k in 0..4 {
             let y = -0.3 - 0.2 * k as f32;
-            s.line(&[(sg * (e - 0.1), y), (sg * (e + 0.35 + 0.3 * hash(k)), y - 0.1 + 0.25 * hash(k + 9))], 0.035, rgb(0x2c2433), 0.0, 1.0, k);
+            s.line(
+                &[
+                    (sg * (e - 0.1), y),
+                    (
+                        sg * (e + 0.35 + 0.3 * hash(k)),
+                        y - 0.1 + 0.25 * hash(k + 9),
+                    ),
+                ],
+                0.035,
+                rgb(0x2c2433),
+                0.0,
+                1.0,
+                k,
+            );
         }
     }
-    s.line(&[(-e, -1.12), (0.0, -1.14), (e - 0.6, -1.12)], 0.06, NIGHT, 0.1, 1.0, 21);
+    s.line(
+        &[(-e, -1.12), (0.0, -1.14), (e - 0.6, -1.12)],
+        0.06,
+        NIGHT,
+        0.1,
+        1.0,
+        21,
+    );
     for k in 0..30 {
         let x = -e + 0.2 + 15.6 * hash(k * 7);
-        s.line(&[(x, -0.12), (x + 0.03, -0.25 - 0.8 * hash(k * 7 + 1))], 0.07, if k % 2 == 0 { NIGHT } else { RUST }, 0.4, 0.55, k + 40);
+        s.line(
+            &[(x, -0.12), (x + 0.03, -0.25 - 0.8 * hash(k * 7 + 1))],
+            0.07,
+            if k % 2 == 0 { NIGHT } else { RUST },
+            0.4,
+            0.55,
+            k + 40,
+        );
     }
     // the lip: the line one must not step over
     s.rope((-e, -0.045), (e, -0.045), 0.0, 0.085, rgb(0xdccaa6), 22);
@@ -598,13 +1089,40 @@ fn front(p: Plate) -> Canvas {
     }
     s.rope((-23.0, -0.9), (23.0, -1.4), 2.6, 0.10, c, 8);
     // a lamp that has not burnt for years
-    for sg in [-1.0f32, 1.0] {
+    // (none on the right: that is where one leaves the picture)
+    for sg in [-1.0f32] {
         let x = sg * 16.5;
         s.rect(x - 0.22, -5.0, x + 0.22, 8.0, |_| c);
-        s.line(&[(x, 7.6), (x - sg * 1.2, 8.6), (x - sg * 2.6, 8.3)], 0.2, c, 0.0, 1.0, 9);
-        s.shape(&[(x - sg * 2.2, 8.4), (x - sg * 3.4, 8.2), (x - sg * 3.2, 7.7), (x - sg * 2.3, 7.8)], |_| c);
+        s.line(
+            &[(x, 7.6), (x - sg * 1.2, 8.6), (x - sg * 2.6, 8.3)],
+            0.2,
+            c,
+            0.0,
+            1.0,
+            9,
+        );
+        s.shape(
+            &[
+                (x - sg * 2.2, 8.4),
+                (x - sg * 3.4, 8.2),
+                (x - sg * 3.2, 7.7),
+                (x - sg * 2.3, 7.8),
+            ],
+            |_| c,
+        );
         for k in 0..5 {
-            s.line(&[(x - 0.2, 1.0 + k as f32), (x + 0.7, 1.4 + k as f32), (x + 0.2, 0.7 + k as f32)], 0.07, c, 0.1, 1.0, k);
+            s.line(
+                &[
+                    (x - 0.2, 1.0 + k as f32),
+                    (x + 0.7, 1.4 + k as f32),
+                    (x + 0.2, 0.7 + k as f32),
+                ],
+                0.07,
+                c,
+                0.1,
+                1.0,
+                k,
+            );
         }
     }
     brushed(&s.c, &[10.0, 5.0], |_| vec2(0.1, 1.0), 0.12, 8)
@@ -617,7 +1135,11 @@ pub fn paint(p: Plate) -> Canvas {
         let h = c.h as f32;
         for (i, v) in c.px.iter_mut().enumerate() {
             let y = (i / c.w) as f32 / h;
-            let k = smooth(1.0, 0.86, y + 0.06 * noise((i % c.w) as f32 / 60.0, y * 12.0, 1));
+            let k = smooth(
+                1.0,
+                0.86,
+                y + 0.06 * noise((i % c.w) as f32 / 60.0, y * 12.0, 1),
+            );
             v.iter_mut().for_each(|v| *v *= k);
         }
     }
@@ -642,7 +1164,9 @@ pub fn paper(n: usize) -> Vec<f32> {
     (0..n * n)
         .map(|i| {
             let (x, y) = ((i % n) as f32, (i / n) as f32);
-            let w = |x: f32, y: f32| fbm(x / 5.0, y / 4.0, 50) * 0.6 + noise(x / 1.6, y / 1.6, 60) * 0.4;
+            let w = |x: f32, y: f32| {
+                fbm(x / 5.0, y / 4.0, 50) * 0.6 + noise(x / 1.6, y / 1.6, 60) * 0.4
+            };
             // blend over the seams
             let (u, v) = (x / n as f32, y / n as f32);
             let m = n as f32;

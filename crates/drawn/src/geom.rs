@@ -260,10 +260,7 @@ pub fn redraw(p: &[Vec2], closed: bool, eps: f32, shake: f32, seed: u32) -> Curv
         }
         // the middle of long sides stays straight, the bend sits near the point
         let r = |l: f32| (l * 0.5).min(eps * 9.0 + l * 0.22);
-        let (s, t) = (
-            b - d / ld.max(1e-6) * r(ld),
-            b + e / le.max(1e-6) * r(le),
-        );
+        let (s, t) = (b - d / ld.max(1e-6) * r(ld), b + e / le.max(1e-6) * r(le));
         let b = b + (b - (s + t) * 0.5) * 0.35;
         for j in 0..=6 {
             let u = j as f32 / 6.0;

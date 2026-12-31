@@ -5,6 +5,7 @@ uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic, repeat_d
 uniform vec2 drift = vec2(0.0);
 uniform float dark = 0.0;
 uniform float takes = 1.0;
+uniform float shown = 1.0;
 // middle on the picture (0..1, aspect of the picture in z), strength in w
 uniform vec4 lamp0 = vec4(0.0);
 uniform vec4 lamp1 = vec4(0.0);
@@ -21,5 +22,5 @@ void fragment() {
 	vec3 c = mix(t.rgb, vec3(dot(t.rgb, vec3(0.3, 0.6, 0.1))) * vec3(0.16, 0.12, 0.22), dark);
 	c += (t.rgb + 0.02) * takes * (lamp(lamp0, paint0, SCREEN_UV) + lamp(lamp1, paint1, SCREEN_UV));
 	ALBEDO = c;
-	ALPHA = t.a;
+	ALPHA = t.a * shown;
 }

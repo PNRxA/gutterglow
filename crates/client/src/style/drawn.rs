@@ -2,6 +2,7 @@
 //! and the camera adds a little glow. 24 pictures a second, whatever the screen does.
 use super::{Scene, Style, World};
 use crate::kit::{Layer, shader, v3};
+use godot::builtin::Basis;
 use godot::builtin::{Color, PackedByteArray, Transform3D, Vector2, Vector3, Vector4};
 use godot::classes::control::LayoutPreset;
 use godot::classes::environment::{BgMode, GlowBlendMode, ToneMapper};
@@ -10,7 +11,6 @@ use godot::classes::{
     CanvasLayer, ColorRect, Environment, FileAccess, Image, ImageTexture, ShaderMaterial,
     WorldEnvironment,
 };
-use godot::builtin::Basis;
 use godot::meta::ToGodot;
 use godot::obj::{Gd, NewAlloc, NewGd};
 use gutterglow_drawn::brush::{Canvas, Rgb};
@@ -83,11 +83,17 @@ impl Drawn {
         let mut layer = Layer::new(w.root, &material);
         if screen {
             let q = [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)];
-            layer.tris.quad(q.map(|p| vec3(p.0, p.1, 0.0)), Color::WHITE);
+            layer
+                .tris
+                .quad(q.map(|p| vec3(p.0, p.1, 0.0)), Color::WHITE);
             layer.flush();
             layer.node.set_extra_cull_margin(16000.0);
         }
-        Hung { layer, material, id: None }
+        Hung {
+            layer,
+            material,
+            id: None,
+        }
     }
 
     fn show(&mut self, w: &mut World, s: &Shot, tick: u32) {
@@ -100,7 +106,8 @@ impl Drawn {
         ));
         for (h, c) in [(&mut self.back, &s.back), (&mut self.front, &s.front)] {
             if let Some(h) = h {
-                h.material.set_shader_parameter("tex", &picture(c).to_variant());
+                h.material
+                    .set_shader_parameter("tex", &picture(c).to_variant());
             }
         }
         for (i, h) in self.cels.iter_mut().enumerate() {
@@ -109,7 +116,8 @@ impl Drawn {
             let Some(c) = c else { continue };
             let id = c.id * 4 + c.who as u32;
             if h.id != Some(id) || w.scene != Scene::Fight {
-                h.material.set_shader_parameter("tex", &picture(&c.cel.sheet).to_variant());
+                h.material
+                    .set_shader_parameter("tex", &picture(&c.cel.sheet).to_variant());
                 h.id = Some(id);
             }
             h.layer.tris.quad(c.corner, Color::WHITE);
@@ -122,8 +130,17 @@ impl Drawn {
             let p = s.view.px(mid) / s.view.size;
             let k = 0.75 * self.film.as_ref().map_or(0.0, |f| f.light(c.who));
             *l = (
-                Vector4::new(p.x, p.y, s.view.size.x / s.view.size.y, k + 1.6 * s.mood.light),
-                linear(if s.mood.light > 0.15 { s.mood.tint } else { POTS[c.who].base }),
+                Vector4::new(
+                    p.x,
+                    p.y,
+                    s.view.size.x / s.view.size.y,
+                    k + 1.6 * s.mood.light,
+                ),
+                linear(if s.mood.light > 0.15 {
+                    s.mood.tint
+                } else {
+                    POTS[c.who].base
+                }),
             );
         }
         for (i, m) in self.plates.iter_mut().enumerate() {
@@ -141,10 +158,15 @@ impl Drawn {
         if let Some(m) = self.plates.last_mut() {
             // nothing stands in front of an impact picture
             m.set_shader_parameter("takes", &0.0f32.to_variant());
+            let shown = if s.mood.impact { 0.0f32 } else { 1.0 };
+            m.set_shader_parameter("shown", &shown.to_variant());
         }
         if let Some(m) = &mut self.paper {
             let n = tick / 3 % 3;
-            m.set_shader_parameter("place", &Vector2::new(0.37 * n as f32, 0.21 * n as f32).to_variant());
+            m.set_shader_parameter(
+                "place",
+                &Vector2::new(0.37 * n as f32, 0.21 * n as f32).to_variant(),
+            );
         }
     }
 }
@@ -190,7 +212,10 @@ impl Style for Drawn {
                 m.set_render_priority(if p.name == "front" { 40 } else { i as i32 - 60 });
                 let mut l = Layer::new(w.root, &m);
                 let at: &[(f32, f32)] = match p.name {
-                    "cabin" if w.scene == Scene::Fight => &[(PLATFORMS[0].0, PLATFORMS[0].1), (PLATFORMS[1].0, PLATFORMS[1].1)],
+                    "cabin" if w.scene == Scene::Fight => &[
+                        (PLATFORMS[0].0, PLATFORMS[0].1),
+                        (PLATFORMS[1].0, PLATFORMS[1].1),
+                    ],
                     "cabin" => &[],
                     _ => &[(0.0, 0.0)],
                 };
@@ -218,9 +243,21 @@ impl Style for Drawn {
 
         let n = 512;
         let tile: Vec<u8> = paper(n).into_iter().map(|v| (v * 255.0) as u8).collect();
-        let tile = Image::create_from_data(n as i32, n as i32, false, Format::L8, &PackedByteArray::from(tile))
-            .and_then(|i| ImageTexture::create_from_image(&i));
-        let m = shader("drawn/paper", &[("grain", tile.to_variant()), ("scale", (size.y / 1080.0).to_variant())]);
+        let tile = Image::create_from_data(
+            n as i32,
+            n as i32,
+            false,
+            Format::L8,
+            &PackedByteArray::from(tile),
+        )
+        .and_then(|i| ImageTexture::create_from_image(&i));
+        let m = shader(
+            "drawn/paper",
+            &[
+                ("grain", tile.to_variant()),
+                ("scale", (size.y / 1080.0).to_variant()),
+            ],
+        );
         let mut top = CanvasLayer::new_alloc();
         let mut r = ColorRect::new_alloc();
         r.set_anchors_preset(LayoutPreset::FULL_RECT);
@@ -237,7 +274,7 @@ impl Style for Drawn {
         let tick = (f.t * FPS + 0.01).floor() as u32;
         if self.tick == Some(tick) {
             // the same picture; the base has moved the camera already
-            if let Some(s) = &self.film {
+            if let Some(s) = self.film.as_ref().filter(|_| w.scene == Scene::Fight) {
                 let e = s.eye(f.t);
                 let (right, up) = e.axes();
                 w.camera.set_transform(Transform3D::new(
@@ -249,7 +286,11 @@ impl Style for Drawn {
         }
         self.tick = Some(tick);
         let Some(film) = &mut self.film else { return };
-        let s = if w.scene == Scene::Fight { film.shot(f.t) } else { film.still(f, 1) };
+        let s = if w.scene == Scene::Fight {
+            film.shot(f.t)
+        } else {
+            film.still(f, 1)
+        };
         self.show(w, &s, tick);
     }
 }
