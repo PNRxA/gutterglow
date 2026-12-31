@@ -33,6 +33,7 @@ impl Cast {
     /// Somebody standing in a pose, cloth settled: for line-ups and sheets.
     pub fn statue(&self, who: usize, pose: &Pose, root: Vec3, facing: f32, fill: f32) -> Body {
         let mut bones = vec![];
+        let pose = &pose.sized(self.models[who].size);
         self.rigs[who].solve(pose, &mut bones);
         let w = world(root, facing);
         let fly = pose.rl.lock < 0.5 && pose.ll.lock < 0.5;
@@ -208,7 +209,7 @@ impl Show {
                 if now.held {
                     let s: &Step = &steps[1][i];
                     let h = &s.bones[rigs[1].fist()];
-                    let grip = h.transform_point3a(vec3a(0.02, -0.12, 0.30));
+                    let grip = h.transform_point3a(vec3a(0.02, -0.12, 0.30) * models[1].size);
                     root = world(s.root, s.facing).transform_point3a(grip).into();
                     root -= vec3(0.0, rigs[f].hip() * 1.08, 0.0);
                     root.y = root.y.max(-rigs[f].hip() * 1.08 + 0.17);
@@ -218,7 +219,7 @@ impl Show {
                     let r = fight.clock.real(h.t);
                     if (h.victim == f || h.kind == Kind::Clash) && real >= r && real < r + h.stop {
                         let k = 1.0 - 0.75 * (real - r) / h.stop;
-                        let s = if ((real - r) * 30.0) as u32 % 2 == 0 { 1.0 } else { -1.0 };
+                        let s = if (((real - r) * 30.0) as u32).is_multiple_of(2) { 1.0 } else { -1.0 };
                         let d = if h.dir.y > 0.8 { vec3(0.35, 0.4, 0.0) } else { vec3(1.0, 0.1, 0.0) };
                         root += d * (s * k * (0.03 + 0.055 * h.power));
                     }

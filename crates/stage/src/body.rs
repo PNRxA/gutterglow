@@ -245,7 +245,7 @@ impl Rig {
             p.wz.to_radians().sin(),
         );
         let mut pole = Vec3A::ZERO;
-        let floor = [&p.rl, &p.ll].iter().any(|l| l.lock > 0.5 || l.y.abs() < 0.02) && (p.tum % 360.0).abs() < 1.0;
+        let floor = [&p.rl, &p.ll].iter().any(|l| l.lock > 0.5 || l.y.abs() < 0.02) && !(28.0..332.0).contains(&p.tum.rem_euclid(360.0));
         for (g, q) in self.arms.iter().zip([&p.r, &p.l]) {
             let left = g.s < 0.0;
             let (a, z) = (q.a.to_radians(), q.z.to_radians());
@@ -271,7 +271,7 @@ impl Rig {
             }
             // fists stay out of the floor
             if floor {
-                let low = g.palm * 1.55 * (-v.normalize_or(dir).y).max(0.0) + 0.03;
+                let low = g.palm * (0.72 + 0.95 * (-v.normalize_or(dir).y).max(0.0));
                 v.y = v.y.max(low - sh.y);
             }
             let d = v.length().clamp((g.lu - g.lf).abs() + 0.08, max);
@@ -279,7 +279,7 @@ impl Rig {
             // elbows: behind a hanging arm, under a stretched one, a little outwards
             let o = -Z.cross(dir) + Z * (0.45 * g.s) + (vec3a(-0.4, -1.0, 0.0)) * dir.z.abs();
             let o = (o - dir * dir.dot(o)).normalize_or(-Y);
-            let o = about(dir, q.sw * g.s * -1.0) * o;
+            let o = about(dir, -(q.sw * g.s)) * o;
             let c = ((g.lu * g.lu + d * d - g.lf * g.lf) / (2.0 * g.lu * d)).clamp(-1.0, 1.0);
             let el = sh + (dir * c + o * (1.0 - c * c).sqrt()) * g.lu;
             let wr = sh + dir * d;

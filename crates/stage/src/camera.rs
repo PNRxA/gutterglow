@@ -54,7 +54,7 @@ impl Lens {
         let n = mids[0].len();
         let dt = 1.0 / RATE;
         // at.x, at.y, height, turn, roll
-        let want = |i: usize| -> [f32; 5] {
+        let want = |i: usize| -> ([f32; 5], f32) {
             let t = i as f32 * dt;
             let (a, b) = (mids[0][i], mids[1][i]);
             // the one who has left the stage no longer counts
@@ -66,9 +66,11 @@ impl Lens {
             let h = tall.max(wide * 9.0 / 16.0).clamp(4.4, 9.5);
             let y = (mid.y + 0.25).max(h * 0.5 - 1.15);
             let mut w = [mid.x, y, h, mid.x * -0.7, 0.0];
+            let mut taken = 0.0f32;
             for s in &fight.shots {
                 let (r0, r1) = (fight.clock.real(s.t0.max(0.0)) + s.t0.min(0.0), fight.clock.real(s.t1));
                 let k = crate::ease::smooth(r0 - s.blend, r0, t) * (1.0 - crate::ease::smooth(r1, r1 + s.blend, t));
+                taken = taken.max(k);
                 if k > 0.0 {
                     let p = match s.on {
                         Focus::Fighter(f, o) => mids[f][i] + o,
@@ -81,9 +83,9 @@ impl Lens {
                     }
                 }
             }
-            w
+            (w, taken)
         };
-        let mut x = want(0);
+        let mut x = want(0).0;
         let mut v = [0.0f32; 5];
         let mut eyes = Vec::with_capacity(n);
         let hits: Vec<(f32, crate::fight::Hit)> =
@@ -92,11 +94,19 @@ impl Lens {
         for i in 0..n {
             let t = i as f32 * dt;
             // a glance ahead makes up for part of the lag
-            let w = want((i + 7).min(n - 1));
+            let (w, taken) = want((i + 9).min(n - 1));
             let om = [9.5, 11.0, 8.0, 5.0, 8.0];
             for j in 0..5 {
                 v[j] += (om[j] * om[j] * (w[j] - x[j]) - 2.0 * om[j] * v[j]) * dt;
                 x[j] += v[j] * dt;
+            }
+            // nobody who is still in the game leaves the picture
+            for m in mids {
+                let p = m[i];
+                if p.x.abs() < 8.5 {
+                    let need = ((p.x - x[0]).abs() + 1.1) * 2.0 * 9.0 / 16.0;
+                    x[2] += (need - x[2]).max(0.0) * 0.12 * (1.0 - taken);
+                }
             }
             let (mut zoom, mut kick, mut shake) = (1.0, Vec3::ZERO, 0.0f32);
             for (r, h) in &hits {

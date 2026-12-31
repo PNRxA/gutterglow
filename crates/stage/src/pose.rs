@@ -110,6 +110,18 @@ impl Pose {
         f(&mut self);
         self
     }
+    /// Lengths for a body built `k` times as large.
+    pub fn sized(mut self, k: f32) -> Self {
+        for v in [&mut self.hx, &mut self.hy, &mut self.hz] {
+            *v *= k;
+        }
+        for l in [&mut self.rl, &mut self.ll] {
+            l.x *= k;
+            l.y *= k;
+            l.z *= k;
+        }
+        self
+    }
     /// Breathing and weight shifting on top, `t` in seconds, `rate` in breaths a second.
     pub fn breathe(mut self, t: f32, rate: f32) -> Self {
         let k = self.alive;

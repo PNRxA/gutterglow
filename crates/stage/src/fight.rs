@@ -1,7 +1,7 @@
 //! The demo fight, written like a dance: who does what when. Times are action time; `Clock` lays hit stop and slow
 //! motion over it.
 use crate::ease::{Ease, hash};
-use crate::pose::{Pose, arm, on};
+use crate::pose::Pose;
 use crate::track::{Cut, Go, Track};
 use crate::{brunt as b, vane as v};
 use glam::{Vec3, vec3};
@@ -11,7 +11,7 @@ pub const BRUNT: usize = 1;
 /// Half the width of the main slab; its top is y = 0.
 pub const EDGE: f32 = 8.0;
 /// Pass-through platforms: middle x, y of the top, half width.
-pub const PLATFORMS: [(f32, f32, f32); 2] = [(-4.6, 3.6, 1.6), (4.6, 3.6, 1.6)];
+pub const PLATFORMS: [(f32, f32, f32); 2] = [(-4.7, 3.95, 1.6), (4.7, 3.95, 1.6)];
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Kind {
@@ -264,8 +264,8 @@ impl Fight {
     #[allow(clippy::too_many_lines)]
     pub fn script() -> Self {
         use Ease::{Back, In, InOut, Lin, Out, Snap, Thru};
-        let mut a = Track::new(-4.6, 1.0); // Vane
-        let mut z = Track::new(4.4, -1.0); // Brunt
+        let mut a = Track::new(-4.6, 1.0, 1.0); // Vane
+        let mut z = Track::new(4.4, -1.0, 1.17); // Brunt
 
         // ---- 1. Opening ------------------------------------------------------------------------------------------
         a.key(0.0, v::poise(), Lin).key(0.42, v::poise().with(|p| { p.hy -= 0.05; p.wa = 84.0; p.look = 0.0; }), InOut);
@@ -321,14 +321,14 @@ impl Fight {
         a.cycle(4.64, v::run, v::STRIDE, Out).cycle(4.80, v::run, v::STRIDE, Lin);
         let bx = z.root(4.5).x; // where Brunt stands now
         let mut u = 4.66;
-        while a.root(u).x > bx + 4.55 {
+        while a.root(u).x > bx + 4.77 {
             u += 0.002;
         }
-        a.go(u, Go::To(bx + 4.20, u + 0.14, Out));
+        a.go(u, Go::To(bx + 4.42, u + 0.14, Out));
         a.key(4.97, v::poke_wind(), Out).key(5.02, v::poke_wind().with(|p| p.hx = -0.30), Out).key(5.042, v::poke_mid(), In);
         a.key(5.065, v::poke_hit(), Lin).drift(5.14, 0.03);
         a.key(5.20, v::poke_mid(), InOut).key(5.27, v::poke_wind(), Out);
-        a.go(5.24, Go::To(bx + 3.95, 5.36, InOut));
+        a.go(5.24, Go::To(bx + 4.17, 5.36, InOut));
         a.key(5.33, v::poke_wind().with(|p| p.hx = -0.28), Out).key(5.353, v::poke_mid(), In).key(5.375, v::poke_hit().with(|p| p.wa = 8.0), Lin).drift(5.46, 0.03);
         a.key(5.60, v::stance().with(|p| { p.hy = -0.24; p.wa = 40.0; }), InOut);
         a.cut(5.03, 5.10, Cut::Thrust).cut(5.34, 5.41, Cut::Thrust);
@@ -341,7 +341,7 @@ impl Fight {
         z.key(5.41, b::block_hit(), Snap).key(5.50, b::block().with(|p| p.hx = 0.0), Out);
         // answers with everything he has
         z.key(5.66, b::hook_wind(), Out).drift(5.84, 0.07);
-        z.go(5.82, Go::To(bx + 1.95, 5.98, Out));
+        z.go(5.82, Go::To(bx + 1.85, 5.95, Out));
         z.key(5.905, b::hook_mid(), In).key(5.95, b::hook_hit(), Lin).key(6.06, b::hook_over(), Out).drift(6.24, 0.05);
         z.cut(5.86, 6.02, Cut::Swing);
         // Vane is not there any more
@@ -353,9 +353,9 @@ impl Fight {
         a.go(l, Go::To(x + 0.22, l + 0.09, Out));
         a.wound(360.0);
         a.key(l + 0.03, v::launch_wind().with(|p| { p.hx = -0.24; p.lean = 20.0; }), Out);
-        let fist = bx + 1.95;
+        let fist = bx + 1.85;
         a.key(6.13, v::launch_wind(), Out);
-        a.go(6.10, Go::To(fist + 2.45, 6.25, InOut));
+        a.go(6.10, Go::To(fist + 2.5, 6.25, InOut));
         a.key(6.185, v::launch_low(), In).key(6.222, v::launch_mid(), Lin).key(6.262, v::launch_hit(), Lin).key(6.36, v::launch_over(), Out);
         a.cut(6.15, 6.32, Cut::Swing);
 
@@ -393,9 +393,9 @@ impl Fight {
         z.key(l, b::hurt_mid().with(|p| { p.tum = -96.0; p.hy = -0.1; }), Lin);
         // tech: takes the ground on the shoulder, over backwards, up
         let x = z.root(l).x;
-        z.go(l, Go::Arc { v: vec3(-2.8, 4.2, 0.0), g: 30.0, drag: 0.0 });
+        z.go(l, Go::Arc { v: vec3(-2.8, 5.2, 0.0), g: 34.0, drag: 0.0 });
         let l2 = z.lands(l, 0.0);
-        z.key(l + 0.10, b::tuck().with(|p| p.tum = -190.0), Out).key(l2 + 0.02, b::tuck().with(|p| p.tum = -318.0), Lin);
+        z.key(l + 0.10, b::tuck().with(|p| p.tum = -200.0), Out).key(l2 - 0.02, b::tuck().with(|p| { p.tum = -335.0; p.hy = 0.22; p.r.a = -20.0; }), Lin);
         z.rolled(-360.0);
         z.go(l2, Go::To(x - 2.0, l2 + 0.55, Out));
         z.key(l2 + 0.13, b::plough(), Out).drift(l2 + 0.42, 0.04);
@@ -415,7 +415,7 @@ impl Fight {
         a.key(t + 0.05, v::rise(), Snap);
         let g = t + 0.62; // the grab
         // from here the way is worked out backwards, so that he flies into the hand
-        let hand = vec3(home + 1.66, 0.72, 0.0);
+        let hand = vec3(home + 1.95, 1.05, 0.0);
         let from = a.root(t);
         let tf = g - t;
         let gg = 34.0;
@@ -438,22 +438,22 @@ impl Fight {
         z.face(g + 0.64, -1.0, 0.09);
         z.key(g + 0.70, b::slam_wind().with(|p| p.r.a = 100.0), Out).key(s1, b::slam_hit(), In).drift(s1 + 0.10, 0.03);
         a.key(g + 0.70, v::draped().with(|p| { p.tum = -40.0; p.bend = -50.0; }), InOut);
-        a.key(s1, v::floored().with(|p| { p.tum = 92.0; p.bend = -34.0; p.look = 40.0; p.r.a = 130.0; p.l.a = 100.0; }), In);
+        a.key(s1, v::floored().with(|p| { p.tum = 88.0; p.bend = -30.0; p.look = 40.0; p.r.a = 118.0; p.l.a = 84.0; p.rl.x = -0.20; p.rl.y = 0.04; p.rl.heel = 70.0; p.ll.x = 0.0; p.ll.y = 0.10; p.ll.heel = 60.0; }), In);
         // and over to the front, let go
         let s2 = s1 + 0.46;
         z.key(s1 + 0.26, b::hoist().with(|p| { p.r.a = 88.0; p.hy = 0.0; p.look = 10.0; }), InOut);
         z.face(s1 + 0.28, 1.0, 0.09);
         z.key(s1 + 0.36, b::slam_wind().with(|p| p.r.a = 104.0), Out).key(s2, b::slam_hit(), In).key(s2 + 0.05, b::slam_hit().with(|p| p.r.grip = 0.1), Out);
-        a.key(s1 + 0.12, v::floored().with(|p| { p.tum = 80.0; p.bend = -34.0; p.look = 40.0; }), Out);
+        a.key(s1 + 0.12, v::floored().with(|p| { p.tum = 76.0; p.bend = -34.0; p.look = 40.0; p.rl.x = -0.2; p.rl.y = 0.04; p.ll.x = 0.0; p.ll.y = 0.1; }), Out);
         a.key(s1 + 0.34, v::draped().with(|p| { p.tum = 58.0; p.bend = 24.0; p.look = -30.0; p.r.a = 8.0; p.l.a = -14.0; p.rl.x = 0.34; p.ll.x = 0.12; }), InOut);
         a.key(s2, v::floored(), In);
         // bounces up into the next one
-        let down = vec3(home + 2.05, -1.1, 0.0);
+        let down = vec3(home + 2.4, -0.98, 0.0);
         a.from(s2 + 0.004, down, Go::Arc { v: vec3(0.9, 8.5, 0.0), g: 26.0, drag: 0.0 });
         a.key(s2 + 0.10, v::flung().with(|p| { p.tum = -70.0; p.bend = -40.0; }), Out).key(s2 + 0.44, v::flung().with(|p| p.tum = -28.0), InOut);
         let h = s2 + 0.50;
         z.key(s2 + 0.22, b::hook_wind(), InOut).drift(h - 0.09, 0.07);
-        z.go(h - 0.09, Go::To(home + 0.75, h + 0.03, Out));
+        z.go(h - 0.09, Go::To(home + 0.72, h, Out));
         z.key(h - 0.04, b::hook_mid(), In).key(h, b::hook_hit().with(|p| p.r.a = 12.0), Lin).key(h + 0.12, b::hook_over(), Out).drift(h + 0.36, 0.05);
         z.cut(h - 0.085, h + 0.06, Cut::Swing);
         a.go(h, Go::Arc { v: vec3(20.0, 6.0, 0.0), g: 22.0, drag: 1.35 });
@@ -487,7 +487,7 @@ impl Fight {
         a.cycle(c0 + 0.14, v::run, v::STRIDE, Out).cycle(c0 + 0.18, v::run, v::STRIDE, Lin);
         // when are they 3 m apart
         let mut c = c0 + 0.2;
-        while a.root(c).x - z.root(c).x > 3.25 {
+        while a.root(c).x - z.root(c).x > 3.5 {
             c += 0.002;
         }
         z.key(c - 0.13, b::clash_wind(), Out).key(c - 0.055, b::clash_wind().with(|p| p.hx = 0.05), Lin).key(c, b::clash_hit(), Lin);
@@ -520,7 +520,7 @@ impl Fight {
         let tf = 0.62;
         let k = j + tf; // the hit
         let from = a.root(j);
-        let mark = vec3(step + 1.85, 0.32, 0.0);
+        let mark = vec3(step + 2.05, 0.60, 0.0);
         a.go(j, Go::Arc { v: vec3((mark.x - from.x) / tf, (mark.y + 0.5 * 40.0 * tf * tf) / tf, 0.0), g: 40.0, drag: 0.0 });
         a.key(j + 0.30, v::air3_wind(), InOut).key(k - 0.20, v::air3_wind().with(|p| { p.bend = -46.0; p.wa = 206.0; }), Out);
         a.key(k - 0.09, v::air3_wind().with(|p| { p.bend = -20.0; p.lean = -14.0; p.wa = 158.0; p.r.a = 112.0; p.look = -20.0; }), In);
@@ -569,8 +569,6 @@ impl Fight {
             },
             slow: vec![],
         };
-        let (va, br) = (Some(VANE), Some(BRUNT));
-        let _ = (va, br);
         w.hit(5.068, Kind::Block, VANE, vec3(0.75, 1.45, 0.3), vec3(-1.0, 0.1, 0.0), 0.35, 0.07);
         w.hit(5.378, Kind::Block, VANE, vec3(0.75, 1.5, 0.3), vec3(-1.0, 0.1, 0.0), 0.4, 0.08);
         w.hit(6.238, Kind::Launcher, VANE, vec3(0.35, 1.2, 0.2), vec3(-0.2, 1.0, 0.0), 0.6, 0.15);
@@ -581,8 +579,8 @@ impl Fight {
         w.f.events.push(Event::new(slam1, "slam", BRUNT, 0.65, p));
         w.f.events.push(Event::new(tech, "dodge", BRUNT, 0.5, p));
         w.hit(g, Kind::Grab, BRUNT, vec3(0.0, 1.2, 0.2), vec3(-1.0, 0.4, 0.0), 0.5, 0.13);
-        w.strike(s1, Kind::Slam, BRUNT, vec3(home - 2.0, 0.05, 0.0), vec3(0.0, -1.0, 0.0), 0.7, 0.10);
-        w.strike(s2, Kind::Slam, BRUNT, vec3(home + 2.0, 0.05, 0.0), vec3(0.1, 1.0, 0.0), 0.85, 0.16);
+        w.strike(s1, Kind::Slam, BRUNT, vec3(home - 2.35, 0.05, 0.0), vec3(0.0, -1.0, 0.0), 0.7, 0.10);
+        w.strike(s2, Kind::Slam, BRUNT, vec3(home + 2.35, 0.05, 0.0), vec3(0.1, 1.0, 0.0), 0.85, 0.16);
         w.hit(h, Kind::Hit, BRUNT, vec3(-0.1, 1.2, 0.2), vec3(1.0, 0.25, 0.0), 0.8, 0.17);
         let mid = vec3((xa + xz) * 0.5 + 0.05, 1.75, 0.2);
         w.strike(c + 0.004, Kind::Clash, BRUNT, mid, vec3(1.0, 0.0, 0.0), 0.95, 0.62);
@@ -696,8 +694,6 @@ impl Fight {
             shot(k + 0.06, ko + 0.30, 0.30, Place(vec3(11.0, 5.6, 0.0)), 16.0, -4.0, 0.0),
             shot(ko + 0.42, end + 2.0, 0.55, Fighter(BRUNT, vec3(0.25, 0.42, 0.0)), 3.9, 9.0, 0.0),
         ];
-        let _ = on(0.0, 0.0, 0.0, 0.0);
-        let _ = arm(0.0, 0.0, 1.0);
         w.f
     }
 }

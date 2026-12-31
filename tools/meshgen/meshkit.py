@@ -398,6 +398,11 @@ class Fighter:
 
     def save(self, path):
         o = {k: np.concatenate(v) for k, v in self.out.items()}
+        k = self.info.setdefault('size', 1.)
+        o['pos'] = o['pos'] * k
+        o['a0'][:, 3] *= k
+        self.joints = [(n, p, np.asarray(x) * k) for n, p, x in self.joints]
+        self.height *= k
         f = np.concatenate(self.tri).astype('<u4')
         head = dict(name=self.name, height=self.height, verts=int(self.n), tris=len(f),
                     bones=[dict(name=n, parent=self.names.index(p) if p else -1, pos=list(map(float, x)))

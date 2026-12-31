@@ -69,7 +69,7 @@ fn poses(a: &[String]) {
         if opt(a, "only").is_some_and(|o| !o.split(',').any(|q| n.starts_with(q))) {
             continue;
         }
-        let (v, q) = posed(&m, &r, &p);
+        let (v, q) = posed(&m, &r, &p.sized(m.size));
         let mut pic = Pic::new(size * 2, size * 2);
         let h = 1.5 * m.height.max(1.9);
         let e = Eye::front(vec3(0.1, h * 0.36, 0.0), h, num("turn", 0.0));

@@ -55,6 +55,7 @@ struct Head {
     color: [f32; 3],
     mark: String,
     grip: [f32; 2],
+    size: f32,
 }
 
 /// One fighter in its rest pose.
@@ -67,6 +68,8 @@ pub struct Model {
     pub mark: String,
     /// where the right and the left hand hold the pole
     pub grip: [f32; 2],
+    /// built this much larger than its poses are written for, see `Pose::sized`
+    pub size: f32,
     pub bones: Vec<Bone>,
     pub chains: Vec<ChainInfo>,
     pub pos: Vec<[f32; 3]>,
@@ -109,6 +112,7 @@ impl Model {
             color: h.color,
             mark: h.mark,
             grip: h.grip,
+            size: h.size,
             bones: h.bones,
             chains: h.chains,
             pos,

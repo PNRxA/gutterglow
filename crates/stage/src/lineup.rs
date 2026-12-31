@@ -22,13 +22,13 @@ fn still(fighters: Vec<Body>, eye: Eye) -> Frame {
 /// The four on the slab. Made for a picture of 8 : 3.
 pub fn lineup(cast: &Cast, fill: f32) -> Frame {
     let p = [
-        (0, vane::stance(), -4.0, 1.0),
+        (0, vane::stance(), -3.9, 1.0),
         (1, brunt::stance(), -1.05, 1.0),
-        (2, others::imago::stance(), 1.65, -1.0),
+        (2, others::imago::stance(), 1.75, -1.0),
         (3, others::fray::stance(), 4.1, -1.0),
     ];
     let f = p.iter().map(|(w, p, x, d)| cast.statue(*w, p, vec3(*x, 0.0, 0.0), *d, fill)).collect();
-    still(f, Eye::front(vec3(0.0, 1.32, 0.0), 4.4, 0.0))
+    still(f, Eye::front(vec3(0.0, 1.2, 0.0), 3.9, 0.0))
 }
 
 /// Key poses in three rows of eight, floating; for a picture of 16 : 9.

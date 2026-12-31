@@ -54,6 +54,8 @@ pub struct Track {
     /// time, direction afterwards, half the time it takes
     faces: Vec<(f32, f32, f32)>,
     pub cuts: Vec<(f32, f32, Cut)>,
+    /// see `Pose::sized`
+    size: f32,
     wrap: f32,
     roll: f32,
     feet: Vec<[Option<Vec3>; 2]>,
@@ -73,15 +75,16 @@ pub struct Now {
 }
 
 impl Track {
-    pub fn new(x: f32, facing: f32) -> Self {
+    pub fn new(x: f32, facing: f32, size: f32) -> Self {
         Self {
+            size,
             segs: vec![Seg { t: -10.0, p: vec3(x, 0.0, 0.0), go: Go::Stay }],
             faces: vec![(-10.0, facing, 0.01)],
             ..Self::default()
         }
     }
     pub fn key(&mut self, t: f32, p: Pose, ease: Ease) -> &mut Self {
-        let mut p = p;
+        let mut p = p.sized(self.size);
         p.wa += self.wrap;
         p.tum += self.roll;
         if let Some(k) = self.keys.last() {
@@ -91,7 +94,7 @@ impl Track {
         self
     }
     pub fn cycle(&mut self, t: f32, c: Cycle, stride: f32, ease: Ease) -> &mut Self {
-        self.keys.push(Key { t, src: Src::Cycle(c, stride), ease });
+        self.keys.push(Key { t, src: Src::Cycle(c, stride * self.size), ease });
         self
     }
     /// Keeps drifting the way the last key came, by a share of it: nobody ever freezes.
@@ -233,7 +236,7 @@ impl Track {
                 let j = (x as usize).min(self.way.len() - 2);
                 let w = lerp(self.way[j], self.way[j + 1], (x - j as f32).min(1.0));
                 let v = (self.way[j + 1] - self.way[j]) * 120.0;
-                let mut p = c((w / stride).rem_euclid(1.0), (v / 7.0).clamp(0.6, 1.1));
+                let mut p = c((w / stride).rem_euclid(1.0), (v / 7.0).clamp(0.6, 1.1)).sized(self.size);
                 p.wa += 360.0 * (self.wrap_at(i) / 360.0).round();
                 p.tum = self.tum_at(i);
                 p
@@ -312,7 +315,9 @@ impl Track {
                 };
                 let near = |w: Vec3, l: Leg| {
                     let q = local(w, l, side);
-                    if (q.x - l.x).hypot(q.y - l.y) < 0.6 { q } else { l }
+                    // lets go bit by bit when the body is too far away
+                    let far = smooth(0.45, 1.0, (q.x - l.x).hypot(q.y - l.y));
+                    Leg { x: lerp(q.x, l.x, far), y: lerp(q.y, l.y, far), z: lerp(q.z, l.z, far), ..q }
                 };
                 let l = match (self.feet[i][k], self.feet[i + 1][k]) {
                     (Some(wa), Some(wb)) => {
@@ -327,11 +332,22 @@ impl Track {
                             let mut l = mixed(local(w, la, side), local(w, lb, side), e);
                             l.y += (0.26 * d).min(0.17) * (s * std::f32::consts::PI).sin();
                             planted[k] = s > 0.999;
+                            l.lock = if planted[k] { 1.0 } else { 0.8 };
                             l
                         }
                     }
-                    (Some(wa), None) => mixed(near(wa, la), lb, e),
-                    (None, Some(wb)) => mixed(la, near(wb, lb), e),
+                    (Some(_), None) | (None, Some(_)) => {
+                        let a = self.feet[i][k].map_or(la, |w| near(w, la));
+                        let b = self.feet[i + 1][k].map_or(lb, |w| near(w, lb));
+                        let mut l = mixed(a, b, e);
+                        // from standing to running and back: the foot is lifted, not dragged
+                        let d = (a.x - b.x).abs();
+                        if la.lock > 0.5 && lb.lock > 0.5 && d > 0.08 {
+                            l.y += (0.3 * d).min(0.16) * (e * std::f32::consts::PI).sin();
+                            l.lock = 0.8;
+                        }
+                        l
+                    }
                     (None, None) => {
                         let l = leg(&p);
                         planted[k] = l.lock > 0.9;
