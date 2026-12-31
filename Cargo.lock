@@ -175,6 +175,7 @@ dependencies = [
  "glam 0.30.10",
  "godot",
  "gutterglow-stage",
+ "png",
  "serde_json",
 ]
 

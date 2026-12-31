@@ -4,7 +4,7 @@
 //!   peek events <out.json>
 //!   peek poses <fighter> <out.png> [clay] [turn=30] [cols=8] [only=name,name] [size=240]
 use glam::{Affine3A, Vec3, Vec3A, vec3};
-use gutterglow_stage::{body::Rig, brunt, camera::Eye, chain::*, mesh::Model, others, pose::Pose, raster::*, show::{Sampling, Show}, vane};
+use gutterglow_stage::{body::Rig, brunt, camera::Eye, chain::*, mesh::Model, others, pose::Pose, raster::*, show::{Cast, Sampling, Show}, vane};
 use std::path::Path;
 
 fn model(n: &str) -> Model {
@@ -31,6 +31,10 @@ fn posed(m: &Model, r: &Rig, p: &Pose) -> (Vec<Vec3>, Vec<Vec3>) {
     (v, n)
 }
 
+fn cast() -> Cast {
+    Cast::load(|n| std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../godot/assets/fighters/{n}.ggf"))).unwrap()).unwrap()
+}
+
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
     match a[0].as_str() {
@@ -38,7 +42,7 @@ fn main() {
         "poses" => poses(&a),
         "fight" => fight(&a),
         "events" => {
-            let s = Show::new([model("vane"), model("brunt")]);
+            let s = Show::new(&cast());
             std::fs::write(&a[1], s.events_json()).unwrap();
             for h in &s.fight.hits {
                 println!("{:?} {:.3} at {:.2} {:.2}", h.kind, s.fight.clock.real(h.t), h.pos.x, h.pos.y);
@@ -80,7 +84,8 @@ fn poses(a: &[String]) {
 }
 
 fn fight(a: &[String]) {
-    let s = Show::new([model("vane"), model("brunt")]);
+    let c = cast();
+    let s = Show::new(&c);
     let num = |k: &str, d: f32| opt(a, k).map_or(d, |v| v.parse().unwrap());
     let has = |k: &str| a.iter().any(|s| s == k);
     let w = num("size", 320.0) as usize;
@@ -103,20 +108,20 @@ fn fight(a: &[String]) {
         for k in 0..2 {
             let b = &f.fighters[k];
             let (mut v, mut q) = (vec![], vec![]);
-            s.skin(k, b, &mut v, &mut q);
+            c.skin(b, &mut v, &mut q);
             for x in &mut v {
                 *x = b.world.transform_point3(*x);
             }
             for x in &mut q {
                 x.x *= b.facing;
             }
-            let m = &s.models[k];
+            let m = &c.models[k];
             p.mesh(&e, &v, &q, &m.a0, &m.tris, &Look { color: Vec3::from_array(m.color), clay: has("clay"), fill: b.fill, height: m.height });
         }
         for r in &f.ribbons {
-            let c = Vec3::from_array(s.models[r.fighter].color);
+            let col = Vec3::from_array(c.models[r.fighter].color);
             for q in r.points.windows(2) {
-                p.glow(&e, [q[0].0, q[0].1, q[1].1, q[1].0], c, 0.6 * (1.0 - q[1].2 / 0.09).max(0.0));
+                p.glow(&e, [q[0].0, q[0].1, q[1].1, q[1].0], col, 0.6 * (1.0 - q[1].2 / 0.09).max(0.0));
             }
         }
         for m in &f.motes {

@@ -11,10 +11,64 @@ use glam::{Affine3A, Mat3A, Vec3, Vec3A, vec3, vec3a};
 
 pub const RATE: f32 = 120.0;
 
+/// All four, in this order everywhere: Vane, Brunt, Imago, Fray.
+pub const NAMES: [&str; 4] = ["vane", "brunt", "imago", "fray"];
+
+/// Models and their rigs.
+pub struct Cast {
+    pub models: Vec<Model>,
+    pub rigs: Vec<Rig>,
+}
+impl Cast {
+    /// `read` gives the bytes of `<name>.ggf`.
+    pub fn load(read: impl Fn(&str) -> Vec<u8>) -> Result<Self, String> {
+        let models = NAMES.iter().map(|n| Model::parse(&read(n))).collect::<Result<Vec<_>, _>>()?;
+        let rigs = models.iter().map(Rig::new).collect();
+        Ok(Self { models, rigs })
+    }
+    /// Skinned vertices and normals in the fighter's own space; draw them under `Body::world`.
+    pub fn skin(&self, b: &Body, pos: &mut Vec<Vec3>, nrm: &mut Vec<Vec3>) {
+        self.models[b.who].skin(&self.rigs[b.who].skin(&b.bones), pos, nrm);
+    }
+    /// Somebody standing in a pose, cloth settled: for line-ups and sheets.
+    pub fn statue(&self, who: usize, pose: &Pose, root: Vec3, facing: f32, fill: f32) -> Body {
+        let mut bones = vec![];
+        self.rigs[who].solve(pose, &mut bones);
+        let w = world(root, facing);
+        let fly = pose.rl.lock < 0.5 && pose.ll.lock < 0.5;
+        let mut c = Chains::new(&self.models[who]);
+        let air = Air {
+            wind: vec3a(facing * if fly { -6.0 } else { -2.5 }, 0.3, 0.0),
+            floor: if fly { -99.0 } else { root.y },
+            wing: pose.wing,
+        };
+        for _ in 0..90 {
+            c.step(&w, &bones, &air, 1.0 / RATE);
+        }
+        c.write(&w, &mut bones);
+        Body {
+            who,
+            root,
+            facing,
+            world: w,
+            bones,
+            pose: *pose,
+            vel: Vec3::ZERO,
+            fill,
+            gulp: 0.0,
+            hurt: 0.0,
+            charge: 0.0,
+            airborne: fly,
+        }
+    }
+}
+
 /// A fighter at one moment. `bones` are in the fighter's own space (looks to +x); `world` brings that into the world
 /// and mirrors it when `facing` is -1.
 #[derive(Clone)]
 pub struct Body {
+    /// which of the four, see `NAMES`
+    pub who: usize,
     pub root: Vec3,
     pub facing: f32,
     pub world: Affine3A,
@@ -73,10 +127,13 @@ pub struct Frame {
     pub action_t: f32,
     /// how fast the action runs: 1, less in slow motion, almost 0 in hit stop
     pub speed: f32,
-    pub fighters: [Body; 2],
+    /// in the fight: 0 Vane, 1 Brunt; more in line-ups
+    pub fighters: Vec<Body>,
     pub hits: Vec<HitNow>,
     pub motes: Vec<MoteNow>,
     pub ribbons: Vec<Ribbon>,
+    /// the blast at the border where somebody has gone out: place, seconds since
+    pub blast: Option<(Vec3, f32)>,
     pub eye: Eye,
 }
 
@@ -104,8 +161,6 @@ struct Stroke {
 }
 
 pub struct Show {
-    pub models: [Model; 2],
-    pub rigs: [Rig; 2],
     pub fight: Fight,
     pub duration: f32,
     pub events: Vec<Event>,
@@ -128,9 +183,8 @@ fn blend(a: &Affine3A, b: &Affine3A, t: f32) -> Affine3A {
 }
 
 impl Show {
-    /// `models`: Vane, Brunt.
-    pub fn new(models: [Model; 2]) -> Self {
-        let rigs = [Rig::new(&models[0]), Rig::new(&models[1])];
+    pub fn new(cast: &Cast) -> Self {
+        let (models, rigs) = (&cast.models, &cast.rigs);
         let fight = Fight::script();
         let duration = fight.clock.real(fight.end);
         let n = (duration * RATE).ceil() as usize + 2;
@@ -227,7 +281,7 @@ impl Show {
             steps[f].iter().map(|s| s.root + vec3(0.0, up, 0.0)).collect()
         };
         let lens = Lens::film(&fight, &[mid(0), mid(1)]);
-        Self { models, rigs, fight, duration, events, steps, strokes, lens }
+        Self { fight, duration, events, steps, strokes, lens }
     }
 
     pub fn fill(&self, f: usize, t: f32) -> (f32, f32) {
@@ -273,6 +327,7 @@ impl Show {
         let charge = if f == 1 && now >= c0 && now < c1 { smooth(0.0, 0.7, (now - c0) / (c1 - c0)) } else { 0.0 };
         let vel = (self.steps[f][j + 1].root - self.steps[f][j].root) * RATE;
         Body {
+            who: f,
             root,
             facing: a.facing,
             world: world(root, a.facing),
@@ -319,10 +374,11 @@ impl Show {
             t,
             action_t: now,
             speed,
-            fighters: [self.body(0, t, s), self.body(1, t, s)],
+            fighters: vec![self.body(0, t, s), self.body(1, t, s)],
             hits,
             motes,
             ribbons,
+            blast: Some((self.fight.ko.1, t - c.real(self.fight.ko.0))).filter(|b| b.1 >= 0.0 && b.1 < 2.0),
             eye: self.lens.at(t),
         }
     }
@@ -365,11 +421,6 @@ impl Show {
             from: m.from,
             age,
         })
-    }
-
-    /// Skinned vertices and normals in the fighter's own space; draw them under `Body::world`.
-    pub fn skin(&self, f: usize, b: &Body, pos: &mut Vec<Vec3>, nrm: &mut Vec<Vec3>) {
-        self.models[f].skin(&self.rigs[f].skin(&b.bones), pos, nrm);
     }
 
     pub fn events_json(&self) -> String {

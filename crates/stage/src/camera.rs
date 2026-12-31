@@ -14,6 +14,13 @@ pub struct Eye {
 }
 
 impl Eye {
+    /// Right and up of the picture, in the world.
+    pub fn axes(&self) -> (Vec3, Vec3) {
+        let d = (self.at - self.pos).normalize();
+        let up = glam::Quat::from_axis_angle(d, self.roll.to_radians()) * Vec3::Y;
+        let right = d.cross(up).normalize();
+        (right, right.cross(d))
+    }
     pub fn matrix(&self, aspect: f32) -> Mat4 {
         let up = glam::Quat::from_axis_angle(
             (self.at - self.pos).normalize(),
