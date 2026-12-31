@@ -214,7 +214,7 @@ void fragment() {
 		float near = exp(-abs(wp.y - S) / 0.0065);
 		float back = exp(-abs(bk.y - level(bk)) / 0.010);
 		float film = smoothstep(0.0, 0.01, wp.y - S) * smoothstep(0.0, 0.01, level(bk) - bk.y);
-		line = near * (fill < 0.995 ? 1.0 : 0.0);
+		line = (near * (0.5 + 0.9 * n2.x) + 0.35 * exp(-abs(wp.y - S - 0.006) / 0.018)) * (fill < 0.995 ? 1.0 : 0.0);
 		en += (near * 1.0 + back * 1.0 + film * 0.6) * (fill < 0.995 ? 1.0 : 0.0);
 		// light creeps up inside the empty glass
 		en += exp(-max(wp.y - S, 0.0) / 0.09) * (1.0 - under) * 0.28;
@@ -263,7 +263,7 @@ void fragment() {
 		// broken edges catch what light there is
 		c += (0.03 + 0.4 * sky) * seam * exp(-edge / 0.004) * 0.35;
 		c = mix(c, vec3(0.002), crack * 0.6);
-		lit = neon(hu, en * clear) + neon(tint, line * 2.6) * smoothstep(0.0, 0.3, ndv);
+		lit = neon(hu, en * clear) + neon(tint, line * 2.1) * smoothstep(0.0, 0.3, ndv);
 		c = c * (1.0 - gone) + lit;
 		float near_l = under + (1.0 - under) * exp(-max(wp.y - S, 0.0) / 0.09);
 		float ember = 0.10 * exp(-c1.z * 5.0) + 0.02;   // a rest of light, always, near the heart

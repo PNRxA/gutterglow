@@ -394,7 +394,7 @@ impl Fluid {
         if b.len() == 2 && b[1].charge > 0.0 {
             let b = &b[1];
             let mid = b.root + vec3(-0.1 * b.facing, 1.1, 0.0);
-            for i in 0..64u32 {
+            for i in 0..84u32 {
                 let k = |j: u32| hash(i * 13 + j + 900);
                 let clock = t * (1.1 + 1.2 * b.charge) + k(0);
                 let u = clock.fract();
@@ -404,20 +404,36 @@ impl Fluid {
                     let q = mid + right * (a.cos() * r) + up * (a.sin() * r * 0.75);
                     vec3(q.x, q.y.max(0.04), q.z)
                 };
-                let s = (0.03 + 0.05 * k(3)) * smooth(0.0, 0.15, u) * smooth(1.0, 0.85, u) * smooth(0.0, 0.25, b.charge);
-                brush.spot(p(r, a), p(r + (0.02 + 0.22 * u) * run, a - 0.02 - 0.11 * run), s, channel(1, 0.95));
+                let s = (0.014 + 0.062 * k(3).powi(3)) * smooth(0.0, 0.15, u) * smooth(1.0, 0.85, u) * smooth(0.0, 0.25, b.charge);
+                let line: Vec<(Vec3, f32, f32)> = (0..=6)
+                    .map(|j| {
+                        let e = j as f32 / 6.0;
+                        (p(r + e * (0.12 + 0.75 * u), a - e * 0.42), s * lerp(1.0, 0.25, e), 0.9 * (1.0 - e * e))
+                    })
+                    .collect();
+                brush.band(&line, 1);
+                brush.spot(line[0].0, line[0].0, s, channel(1, 0.6));
             }
         }
         // ---- pressure blows off through the pipe on his back
         if let Some((p, k)) = vent {
-            for i in 0..46u32 {
+            for i in 0..9u32 {
                 let h = |j: u32| hash(i * 9 + j + 3300);
-                let u = (t * 2.3 + h(0)).fract();
-                let v = vec3(1.6 * (h(1) - 0.5) - 0.7, 5.5 + 3.0 * h(2), 0.8 * (h(3) - 0.5)) * (0.55 + 0.6 * k);
-                let d = u / 2.3 * 1.5;
-                let at = |d: f32| p + v * d - Vec3::Y * (5.5 * d * d);
-                let r = lerp(0.085, 0.035, u) * (0.6 + 0.8 * h(4)) * k.sqrt() * (1.0 - smooth(0.7, 1.0, u));
-                brush.spot(at((d - 0.03 * run).max(0.0)), at(d), r, channel(1, 0.8));
+                // threads that swing about and tear where they are thin
+                let line: Vec<(Vec3, f32, f32)> = (0..=16)
+                    .map(|j| {
+                        let u = j as f32 / 16.0;
+                        let past = t - u * 0.55;
+                        let sway = (past * (7.0 + 5.0 * h(1)) + h(0) * 6.0).sin();
+                        let v = vec3(0.9 * sway + 1.7 * (h(2) - 0.5) - 0.6, 5.0 + 2.6 * h(3), 0.4 * sway) * (0.55 + 0.6 * k);
+                        let d = u * 0.62;
+                        let q = p + v * d - Vec3::Y * (5.5 * d * d);
+                        let knot = 0.5 + 0.5 * ((past * 23.0 + h(4) * 6.0).sin() * 0.6 + (past * 51.0 + h(5) * 6.0).sin() * 0.4);
+                        let r = lerp(0.075, 0.040, u) * (0.45 + 0.9 * knot) * k.sqrt();
+                        (q, r, 0.75 * smooth(u * 0.95 - 0.25, u * 0.95 + 0.1, knot) * (1.0 - smooth(0.85, 1.0, u)))
+                    })
+                    .collect();
+                brush.band(&line, 1);
             }
         }
         if let Some((p, a)) = f.blast {
@@ -481,12 +497,12 @@ impl Fluid {
             brush.band(&line, 1);
             // spray off the lip
             let e = line[22].0;
-            for m in 0..5u32 {
+            for m in 0..8u32 {
                 let j = |n: u32| hash(layer * 41 + m * 7 + n + 5600);
-                let q = e + vec3(1.0 + 1.6 * j(0), 0.9 * j(1) - 0.1, 0.0) * (far * 0.16 * (m as f32 + 0.5) * 0.4)
+                let q = e + vec3(1.0 + 1.6 * j(0), 0.9 * j(1) - 0.1, 0.0) * (far * 0.055 * (m as f32 + 0.5))
                     - Vec3::Y * (a * a * 5.0);
                 if q.y > 0.0 {
-                    brush.spot(q, q + vec3(0.08, 0.02, 0.0), (0.035 + 0.07 * j(2)) * (1.0 - 0.6 * old), channel(1, 0.9));
+                    brush.spot(q, q + vec3(0.22, 0.05, 0.0) * run * j(3), (0.014 + 0.085 * j(2).powi(3)) * (1.0 - 0.6 * old), channel(1, 0.9));
                 }
             }
         }

@@ -591,7 +591,7 @@ impl Style for Vessel {
             ] {
                 m.set_shader_parameter(k, &v.to_variant());
             }
-            m.set_shader_parameter("surface", &Vector4::new(y, s[0], mid, 0.004 + s[1] + 0.006 * b.gulp).to_variant());
+            m.set_shader_parameter("surface", &Vector4::new(y, s[0], mid, 0.007 + s[1] + 0.008 * b.gulp).to_variant());
             m.set_shader_parameter("root", &v3(b.root).to_variant());
             m.set_shader_parameter("web", &PackedVector4Array::from(&wp[..]).to_variant());
             m.set_shader_parameter("webn", &PackedVector3Array::from(&wn[..]).to_variant());
