@@ -5,6 +5,7 @@ use gutterglow_stage::Vec3;
 pub use gutterglow_stage::body::Shape;
 use gutterglow_stage::show::{Cast, Frame, Sampling};
 
+mod neon;
 mod plain;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -68,6 +69,9 @@ pub fn by_name(n: &str) -> Option<Box<dyn Style>> {
             heart: true,
             ..Default::default()
         }),
+        "neon" => Box::new(neon::Neon::default()),
+        // the same with reduced flashes
+        "neon-calm" => Box::new(neon::Neon::calm()),
         _ => return None,
     })
 }
