@@ -91,13 +91,16 @@ void fragment() {
 	float crack = 0.0, seam = 0.0;
 	vec3 pn = N;
 	if (glass) {
-		vec3 warp = (n2.xyz - 0.5) * 0.055 + (n3.xyz - 0.5) * 0.012;
+		vec3 warp = (n1.xyz - 0.5) * 0.16 + (n2.xyz - 0.5) * 0.085 + (n3.xyz - 0.5) * 0.014;
 		id = plates(rest + warp, edge, pair, from);
 		float open = smoothstep(damage + 0.12, damage - 0.12, pair);
 		float wide = (0.0011 + 0.0045 * open * n2.w) * (1.0 + over * 1.6 + hurt);
 		float px = length(fwidth(rest)) * 0.7;
 		crack = smoothstep(wide + px, wide * 0.3, edge) * open * clamp(wide / px * 1.6, 0.35, 1.0);
-		seam = exp(-edge / 0.016) * open;
+		// no crack is equally wide all along
+		float vary = smoothstep(0.30, 0.62, n1.w * 0.5 + n2.w * 0.5);
+		crack *= 0.12 + 1.1 * vary;
+		seam = exp(-edge / 0.016) * open * (0.25 + 0.85 * vary);
 		// webs where blows have landed: rays and broken rings
 		for (int i = 0; i < 4; i++) {
 			if (web[i].w <= 0.0) { continue; }
@@ -221,7 +224,7 @@ void fragment() {
 	float clear = mix(0.16, 1.0, id.z * 0.5 + 0.5 * smoke) * smoothstep(0.10, 0.80, ndv);
 	clear = mix(clear, 1.0, 0.25 * smoothstep(0.8, 1.1, fill));
 	// under pressure plates darken against the glare in the gaps between them
-	clear *= 1.0 - 0.35 * over * id.y;
+	clear *= mix(0.20, 1.0, smoothstep(0.12, 0.55, fract(id.y * 3.7 + id.x)));
 	clear *= 1.0 - dirt * 0.65;
 	clear *= mix(1.0, 0.5, seam * (1.0 - crack));
 	float gone = 0.0;

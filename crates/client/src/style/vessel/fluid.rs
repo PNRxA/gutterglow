@@ -204,7 +204,7 @@ impl Fluid {
                 born: t + 0.01 * r(),
                 p: p + v * 0.02,
                 v,
-                size: 0.07 + 0.22 * r().powi(3),
+                size: 0.08 + 0.32 * r().powi(3),
                 who: 0,
                 g: 5.0,
                 land: None,
@@ -263,7 +263,7 @@ impl Fluid {
         for m in &f.motes {
             let who = m.from.unwrap_or(2);
             let v = m.vel.clamp_length_max(26.0);
-            let s = m.size * 1.75;
+            let s = m.size * 1.45;
             let ph = m.id as f32 * 2.1;
             brush.spot(m.pos - v * 0.012, m.pos, s, channel(who, 1.1));
             for k in 0..3 {
@@ -283,7 +283,7 @@ impl Fluid {
         for h in &f.hits {
             let a = h.action_age + 0.10 * h.age.min(h.hit.stop) / h.hit.stop.max(0.01) * 0.5;
             let pw = h.hit.power;
-            if a > 0.45 || h.hit.blocked {
+            if a > 0.5 || h.hit.blocked {
                 continue;
             }
             let vic = &f.fighters[h.hit.victim];
@@ -299,20 +299,20 @@ impl Fluid {
                 } else {
                     smooth(0.0, 0.3, vic.fill + 0.12)
                 };
-                let n = 9 + (pw * 12.0) as u32;
+                let n = 8 + (pw * 9.0) as u32;
                 let base = if *who == h.hit.victim { h.hit.dir } else { -h.hit.dir };
                 let base = base.y.atan2(base.x);
                 let mut before: Option<(Vec3, Vec3, f32)> = None;
                 for i in 0..=n {
                     let k = |j: u32| hash((h.hit.t * 1000.0) as u32 * 31 + (i % n) * 17 + j + *who as u32 * 501);
                     // fingers of a crown, at uneven angles, longest where the blow went
-                    let off = ((i as f32 + 0.75 * k(1)) / n as f32 - 0.5) * TAU;
-                    let long = 0.30 + 0.70 * (off * 0.5).cos().powi(2);
-                    let l = (0.50 + 2.5 * pw * pw) * long * (0.35 + 0.95 * k(2)) * if big { 1.3 } else { 1.0 };
+                    let off = ((i as f32 + 0.9 * k(1)) / n as f32 - 0.5) * lerp(4.6, 3.4, pw);
+                    let long = 0.25 + 0.75 * (off * 0.6).cos().max(0.0).powi(2);
+                    let l = (0.60 + 3.0 * pw * pw) * long * (0.40 + 0.9 * k(2)) * if !big { 1.0 } else if *who == 1 { 0.62 } else { 1.35 };
                     let dir = right * (base + off).cos() + up * (base + off).sin();
                     let turn = up * dir.dot(right) - right * dir.dot(up);
                     let head = l * (1.0 - (-a * 26.0).exp());
-                    let tail = l * smooth(0.0, 0.26, a) * 1.02;
+                    let tail = l * (0.08 + 0.94 * smooth(0.0, 0.26, a));
                     if head - tail < 0.02 {
                         before = None;
                         continue;
@@ -320,19 +320,22 @@ impl Fluid {
                     let r = (0.045 + 0.13 * pw * k(3)) * wet * (1.0 - smooth(0.10, 0.4, a) * 0.6);
                     let p = |u: f32| {
                         let v = u / l;
-                        h.hit.pos + dir * u + turn * ((k(4) - 0.5) * 0.55 * v * u) - Vec3::Y * (a * a * 9.0 * v)
+                        h.hit.pos + dir * u + turn * ((k(4) - 0.5) * 1.1 * v * u) - Vec3::Y * (a * a * 9.0 * v)
                     };
                     let line: Vec<(Vec3, f32, f32)> = (0..=8)
                         .map(|j| {
                             let v = j as f32 / 8.0;
                             // a neck behind the head of each finger
-                            let w = lerp(1.25, 0.30, v.powf(0.7)) + 0.10 * (v * 14.0 + k(5) * 6.0 + a * 12.0).sin();
-                            (p(lerp(tail, head, v)), r * w, 0.42)
+                            let w = lerp(1.7, 0.16, v.powf(0.6)) + 0.12 * (v * 14.0 + k(5) * 6.0 + a * 12.0).sin();
+                            (p(lerp(tail, head, v)), r * w * (v * 8.0 + 0.15).min(1.0).sqrt(), 0.42 * smooth(-0.1, 0.22, v))
                         })
                         .collect();
                     brush.band(&line, *who);
-                    let e = p(head);
-                    brush.spot(e, e, r * 0.85, channel(*who, 0.75));
+                    // drops that have already left it
+                    for m in 1..=3 {
+                        let u = head * (1.0 + 0.10 * m as f32 + 0.35 * a * m as f32);
+                        brush.spot(p(u), p(u + 0.05 * l), r * (0.42 - 0.09 * m as f32), channel(*who, 0.85));
+                    }
                     // the skin between two fingers, sagging inwards, soon torn
                     let here = (p(lerp(tail, head, 0.35)), p(lerp(tail, head, 0.62)), r);
                     if let Some(q) = before {
@@ -340,7 +343,7 @@ impl Fluid {
                         for (x, y, g) in [(q.0, here.0, 1.0), (q.1, here.1, 0.75)] {
                             let m = (x + y) * 0.5;
                             let m = m + (h.hit.pos - m) * 0.24;
-                            let w = (q.2 + r) * 0.75 * g;
+                            let w = (q.2 + r) * 1.05 * g;
                             brush.band(&[(x, w, 0.40 * tear), (m, w * 0.6, 0.36 * tear), (y, w, 0.40 * tear)], *who);
                         }
                     }
@@ -348,7 +351,7 @@ impl Fluid {
                 }
             }
             if big {
-                self.wave(&mut brush, f, h.hit.pos, a);
+                self.wave(&mut brush, h.hit.pos, a);
             }
         }
         // ---- strokes: what is thrown off the weapon
@@ -398,51 +401,70 @@ impl Fluid {
             for i in 0..34u32 {
                 let k = |j: u32| hash(i * 11 + j + 7000);
                 let th = k(0) * TAU;
-                let l = 2.0 + 6.5 * k(1);
+                let l = 3.0 + 8.5 * k(1);
                 let head = l * (1.0 - (-a * 9.0).exp());
                 let tail = l * smooth(0.02, 0.55, a);
                 let dir = right * th.cos() + up * th.sin();
-                let r = (0.10 + 0.26 * k(2)) * (1.0 - smooth(0.2, 0.7, a) * 0.7);
+                let r = (0.16 + 0.40 * k(2)) * (1.0 - smooth(0.2, 0.7, a) * 0.7);
                 if head > tail {
                     let turn = up * dir.dot(right) - right * dir.dot(up);
                     let line: Vec<(Vec3, f32, f32)> = (0..=8)
                         .map(|j| {
                             let v = j as f32 / 8.0;
                             let u = lerp(tail, head, v);
-                            (p + dir * u + turn * ((k(3) - 0.5) * 0.4 * u * u / l), r * lerp(1.0, 0.25, v), 0.40)
+                            (p + dir * u + turn * ((k(3) - 0.5) * 0.9 * u * u / l), r * lerp(1.0, 0.18, v) * (v * 8.0 + 0.15).min(1.0).sqrt(), 0.36 * smooth(-0.1, 0.22, v))
                         })
                         .collect();
                     brush.band(&line, 0);
-                    let e = line[8].0;
-                    brush.spot(e, e, r * 0.7, channel(0, 0.7));
                 }
             }
         }
     }
 
-    /// The smash: a breaker of light that runs out from the fist, thick at its crest, a thin torn sheet behind.
-    fn wave(&self, brush: &mut Brush, f: &Frame, p: Vec3, a: f32) {
-        let (right, up) = f.eye.axes();
-        let far = 0.5 + 6.3 * (1.0 - (-a * 7.0).exp());
-        let old = smooth(0.05, 0.30, a);
-        for layer in 0..9u32 {
-            let b = layer as f32 / 8.0;
-            let line: Vec<(Vec3, f32, f32)> = (0..=64u32)
+    /// The smash: a breaker that runs out from the fist. Streaks climb from the deck to a crest that curls over.
+    fn wave(&self, brush: &mut Brush, p: Vec3, a: f32) {
+        let run = 1.0 - (-a * 6.5).exp();
+        let far = 0.8 + 7.4 * run;
+        let high = 0.9 + 4.3 * run * (1.0 - 0.5 * smooth(0.12, 0.45, a));
+        let old = smooth(0.04, 0.42, a);
+        for layer in 0..15u32 {
+            let s = layer as f32 / 14.0;
+            let k = |j: u32| hash(layer * 23 + j + 5100);
+            let wob = |u: f32| ((u * 9.0 - a * 11.0 + k(0) * 6.0).sin() * 0.6 + (u * 23.0 + k(1) * 6.0).sin() * 0.4) * (0.05 + 0.10 * old);
+            // from the foot, along the deck, up the face, over the lip
+            let c = [
+                vec3(p.x - 1.3 + far * 0.42 * s, 0.10, 0.0),
+                vec3(p.x + far * (0.38 + 0.34 * s), 0.05, 0.0),
+                vec3(p.x + far * (0.50 + 0.36 * s), high * (1.30 - 0.95 * s), 0.0),
+                vec3(p.x + far * (0.98 + 0.10 * (k(2) - 0.5) - 0.06 * s), high * (0.92 - 0.72 * s), 0.0),
+            ];
+            let len = 0.80 + 0.20 * k(3);
+            let line: Vec<(Vec3, f32, f32)> = (0..=22)
                 .map(|i| {
-                    let u = i as f32 / 64.0;
-                    let th = lerp(-0.70, 1.55, u);
-                    let n = (u * 17.0 + b * 3.0).sin() * 0.5 + (u * 41.0 - a * 6.0 + b * 7.0).sin() * 0.32 + (u * 83.0).sin() * 0.18;
-                    let lip = (std::f32::consts::PI * (u * 0.9 + 0.08)).sin().max(0.0);
-                    // fingers run ahead of the crest
-                    let r = far * (1.0 - b * (0.14 + 0.30 * old)) * (1.0 + (0.05 + 0.13 * old) * n * (1.0 - b)) * (0.62 + 0.38 * lip);
-                    let mut q = p + (right * th.cos() * 1.1 + up * th.sin() * 0.85) * r;
-                    q.y = q.y.max(0.10 + 0.05 * n);
-                    let tear = smooth(old * 1.15 - 0.22, old * 1.15 + 0.12, 0.55 + 0.45 * n + 0.25 * (1.0 - b));
-                    let k = if layer == 0 { 0.62 } else { 0.30 * (1.0 - 0.6 * b) };
-                    (q, far * lerp(0.055, 0.07, b) * lip.sqrt() * (1.0 - 0.7 * old) + 0.02, k * tear * (1.0 - smooth(0.24, 0.36, a)))
+                    let v = i as f32 / 22.0;
+                    let u = v * len;
+                    let w = 1.0 - u;
+                    let q = c[0] * (w * w * w) + c[1] * (3.0 * w * w * u) + c[2] * (3.0 * w * u * u) + c[3] * (u * u * u);
+                    let q = q + vec3(0.3, 1.0, 0.0) * (wob(u) * high * 0.55 * u);
+                    let q = vec3(q.x, q.y.max(0.07), 0.25);
+                    let crest = smooth(0.35, 0.85, v) * (1.0 - smooth(0.93, 1.0, v));
+                    let r = high * lerp(0.05, 0.115, crest) * (1.0 - 0.45 * old) * (0.8 + 0.5 * k(4));
+                    // it goes thin from the foot upwards
+                    let on = smooth(old * 1.25 - 0.35, old * 1.25 + 0.05, v * 0.75 + 0.35 * k(5)) * smooth(0.0, 0.12, v);
+                    (q, r, on * (0.17 + 0.22 * crest))
                 })
                 .collect();
             brush.band(&line, 1);
+            // spray off the lip
+            let e = line[22].0;
+            for m in 0..5u32 {
+                let j = |n: u32| hash(layer * 41 + m * 7 + n + 5600);
+                let q = e + vec3(1.0 + 1.6 * j(0), 0.9 * j(1) - 0.1, 0.0) * (far * 0.16 * (m as f32 + 0.5) * 0.4)
+                    - Vec3::Y * (a * a * 5.0);
+                if q.y > 0.0 {
+                    brush.spot(q, q + vec3(0.08, 0.02, 0.0), (0.035 + 0.07 * j(2)) * (1.0 - 0.6 * old), channel(1, 0.9));
+                }
+            }
         }
     }
 

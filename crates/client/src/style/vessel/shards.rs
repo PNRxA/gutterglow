@@ -147,7 +147,7 @@ pub fn shatter(o: &mut Tris, plates: &[Plate], pos: &[Vec3], nrm: &[Vec3], from:
         let ax = vec3(r(4) - 0.5, r(5) - 0.5, r(6) - 0.5).normalize_or(Vec3::Y);
         let q = Quat::from_axis_angle(ax, (r(6) * 9.0 + 2.0) * (1.0 - (-a * 2.0).exp()) * 1.6);
         let k = (-a * 1.4).exp() * 1.8;
-        let s = 1.0 + 1.2 * smooth(0.0, 0.12, a);
+        let s = 1.0 + 2.6 * smooth(0.0, 0.14, a);
         draw(o, p, pos, nrm, &c, at, q, s, tint.map(|x| (x + 0.08) * k));
     }
 }

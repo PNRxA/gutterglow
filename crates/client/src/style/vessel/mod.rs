@@ -20,6 +20,7 @@ use godot::obj::{Gd, NewAlloc, NewGd};
 use godot::prelude::{Array, PackedVector3Array, PackedVector4Array};
 use gutterglow_stage::ease::{hash, smooth};
 use gutterglow_stage::fight::Kind;
+use gutterglow_stage::mesh::Model;
 use gutterglow_stage::show::{Body, Cast, Frame, Sampling, Show};
 use gutterglow_stage::{Vec3, vec3};
 use shards::Plate;
@@ -138,6 +139,13 @@ fn noise() -> Gd<ImageTexture3D> {
     let mut t = ImageTexture3D::new_gd();
     t.create(Format::RGBA8, N as i32, N as i32, N as i32, true, &images);
     t
+}
+
+/// The second ink; one so near to the first that both together turn yellow is held back.
+fn second(m: &Model) -> [f32; 3] {
+    let near = m.color2.iter().zip(m.color).map(|(a, b)| (a - b).abs()).sum::<f32>() < 0.6;
+    let k = if near { 0.40 } else { 1.0 };
+    std::array::from_fn(|i| m.color[i] + (m.color2[i] - m.color[i]) * k)
 }
 
 fn v4(p: Vec3, w: f32) -> Vector4 {
@@ -397,7 +405,7 @@ impl Style for Vessel {
         let m = &cast.models[who];
         let mut g = self.mat("vessel/glass");
         g.set_shader_parameter("tint", &col(m.color).to_variant());
-        g.set_shader_parameter("tint2", &col(m.color2).to_variant());
+        g.set_shader_parameter("tint2", &col(second(m)).to_variant());
         g
     }
 
@@ -578,7 +586,7 @@ impl Style for Vessel {
                 ("charge", b.charge),
                 ("eye", b.pose.eye),
                 ("over", over),
-                ("damage", damage.min(0.95)),
+                ("damage", damage.min(0.74)),
                 ("lifted", lifted),
             ] {
                 m.set_shader_parameter(k, &v.to_variant());
@@ -628,7 +636,7 @@ impl Style for Vessel {
         // ---- deck
         let hue = |i: usize, k: usize| {
             let m = &w.cast.models[i];
-            col(if k == 0 { m.color } else { m.color2 })
+            col(if k == 0 { m.color } else { second(m) })
         };
         let hues = PackedVector3Array::from(&[hue(0, 0), hue(0, 1), hue(1, 0), hue(1, 1)][..]);
         if let Some(m) = &mut self.deck {

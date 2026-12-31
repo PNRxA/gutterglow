@@ -25,9 +25,14 @@ void fragment() {
 	vec2 e = vec2(2.2 / px.x, 2.2 / px.y);
 	vec2 g = vec2(sum(SCREEN_UV + vec2(e.x, 0.0)) - sum(SCREEN_UV - vec2(e.x, 0.0)), sum(SCREEN_UV - vec2(0.0, e.y)) - sum(SCREEN_UV + vec2(0.0, e.y)));
 	float thick = 1.0 - exp(-max(t - 0.3, 0.0) * 0.55);
-	vec3 n = normalize(vec3(-g * 1.5 * (1.0 - thick * 0.6), 0.55));
+	// currents in it: long folds that bend what is behind and catch the lamps
+	vec2 sp = SCREEN_UV * vec2(aspect, 1.0);
+	vec4 w1 = texture(noise, vec3(sp * 2.6 - g * 0.10, now * 0.35));
+	vec4 w2 = texture(noise, vec3(sp * 6.5 + w1.xy * 0.8, now * 0.6));
+	vec2 fold = (w1.xy - 0.5) * 1.5 + (w2.xy - 0.5) * 0.9;
+	vec3 n = normalize(vec3(-g * 1.5 * (1.0 - thick * 0.6) + fold * 0.75, 0.62));
 	vec3 q = f / max(t, 0.001);
-	float ink = smoothstep(0.42, 0.62, texture(noise, vec3(SCREEN_UV * vec2(aspect, 1.0) * 2.2 - g * 0.05, now * 0.12)).x * 0.6 + texture(noise, vec3(SCREEN_UV * vec2(aspect, 1.0) * 7.0, now * 0.2)).x * 0.4);
+	float ink = smoothstep(0.34, 0.74, w1.z * 0.55 + w2.z * 0.45);
 	vec3 hu = q.r * mix(hue[0], hue[1], ink) + q.g * mix(hue[2], hue[3], ink) + q.b * vec3(0.82, 1.0, 0.78);
 	vec2 bent = SCREEN_UV - n.xy * vec2(1.0, -1.0) * 0.022 * skin + normalize(s + 1e-5) * vec2(1.0 / aspect, 1.0) * push * 0.018;
 	vec3 back = texture(screen, bent).rgb;
@@ -35,11 +40,11 @@ void fragment() {
 	vec3 V = normalize(view * vec3(0.0, 0.0, 1.0));
 	vec3 rf = reflect(-V, wn);
 	float fr = 0.03 + 0.97 * pow(1.0 - n.z, 4.0);
-	float core = smoothstep(0.45, 1.0, thick);
-	vec3 c = back * mix(vec3(0.75), hu, 0.7) * (1.0 - thick) + neon(hu, 0.22 + 1.15 * thick + 1.9 * core * core);
-	c += hu * smoothstep(0.50, 0.34, t) * 0.35;
+	float core = smoothstep(0.60, 1.0, thick);
+	vec3 c = back * mix(vec3(0.75), hu * 1.3 + 0.1, 0.75) * (1.0 - thick) + neon(hu, (0.10 + 1.55 * thick) * (0.45 + 1.1 * smoothstep(0.3, 0.7, w2.x)) + 1.1 * core * core);
+	c += neon(hu, 0.9) * smoothstep(0.50, 0.33, t) * 0.55;
 	c += env(rf, 0.05) * (fr + 0.05) * 1.2;
-	ALBEDO = mix(back * (1.0 + push * 0.35), c, skin);
+	ALBEDO = mix(back * (1.0 + push * 0.12), c, skin);
 	ALPHA = max(skin, clamp(push * 2.0, 0.0, 1.0));
 	// a little of it hangs as vapour
 	if (skin < 0.5 && push < 0.01) { ALBEDO = mix(hu * 0.8, ALBEDO, skin); ALPHA = max(skin, min(t * 0.35, 0.10)); }
