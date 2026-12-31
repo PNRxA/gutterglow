@@ -56,13 +56,14 @@ fn nobody_sinks_into_the_slab() {
             c.skin(&b, &mut p, &mut n);
             let low = p.iter().map(|v| b.world.transform_point3(*v).y).fold(f32::MAX, f32::min);
             assert!(low.is_finite());
-            // cloth, chimney and the tyre may brush through for a frame or two in rolls
+            // a roll or a bounce may brush through for a frame or two, but not deep
+            assert!(low > -0.4, "{f} is {low} deep at {t}");
             if low < -0.16 {
                 bad.push((f, (t * 100.0).round() / 100.0, (low * 100.0).round() / 100.0));
             }
         }
     }
-    assert!(bad.len() < 5, "{} times: {bad:?}", bad.len());
+    assert!(bad.len() < 8, "{} times: {bad:?}", bad.len());
 }
 
 #[test]

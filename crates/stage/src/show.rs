@@ -60,6 +60,7 @@ impl Cast {
             hurt: 0.0,
             charge: 0.0,
             airborne: fly,
+            gone: false,
         }
     }
 }
@@ -86,6 +87,8 @@ pub struct Body {
     /// 0..1 while charging the smash
     pub charge: f32,
     pub airborne: bool,
+    /// blown up at the border: not to be drawn any more (the driver hides it)
+    pub gone: bool,
 }
 
 /// A blow, seen from now.
@@ -132,6 +135,8 @@ pub struct Frame {
     pub fighters: Vec<Body>,
     pub hits: Vec<HitNow>,
     pub motes: Vec<MoteNow>,
+    /// what happened in the last 0.8 seconds and how long ago: for dust, sparks, flashes
+    pub events: Vec<(Event, f32)>,
     pub ribbons: Vec<Ribbon>,
     /// the blast at the border where somebody has gone out: place, seconds since
     pub blast: Option<(Vec3, f32)>,
@@ -340,6 +345,7 @@ impl Show {
             hurt,
             charge,
             airborne: a.airborne,
+            gone: f == 0 && now > self.fight.ko.0 + 0.03,
         }
     }
 
@@ -378,6 +384,7 @@ impl Show {
             fighters: vec![self.body(0, t, s), self.body(1, t, s)],
             hits,
             motes,
+            events: self.events.iter().map(|e| (*e, t - e.t)).filter(|e| (0.0..0.8).contains(&e.1)).collect(),
             ribbons,
             blast: Some((self.fight.ko.1, t - c.real(self.fight.ko.0))).filter(|b| b.1 >= 0.0 && b.1 < 2.0),
             eye: self.lens.at(t),
@@ -425,7 +432,7 @@ impl Show {
     }
 
     pub fn events_json(&self) -> String {
-        let r = |x: f32| (x * 1000.0).round() / 1000.0;
+        let r = |x: f32| (f64::from(x) * 1000.0).round() / 1000.0;
         let ev: Vec<serde_json::Value> = self
             .events
             .iter()

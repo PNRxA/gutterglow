@@ -272,6 +272,7 @@ impl Run {
         let (f, old) = scene(&self.args, &self.cast, self.show.as_ref(), t, self.style.sampling());
         for (i, b) in f.fighters.iter().enumerate() {
             let g = &mut self.figures[i];
+            g.node.set_visible(!b.gone);
             self.cast.skin(b, &mut g.pos, &mut g.nrm);
             g.vel.clear();
             if let (Some(o), Some(s)) = (old.get(i), &self.show) {

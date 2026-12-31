@@ -13,6 +13,7 @@ fn still(fighters: Vec<Body>, eye: Eye) -> Frame {
         fighters,
         hits: vec![],
         motes: vec![],
+        events: vec![],
         ribbons: vec![],
         blast: None,
         eye,

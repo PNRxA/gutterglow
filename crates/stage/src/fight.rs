@@ -576,7 +576,7 @@ impl Fight {
         w.hit(7.125, Kind::Hit, VANE, vec3(0.3, 1.2, 0.2), vec3(-0.7, 0.7, 0.0), 0.5, 0.09);
         w.strike(7.546, Kind::Hit, VANE, up + vec3(0.2, 1.4, 0.2), vec3(-0.15, -1.0, 0.0), 0.78, 0.18);
         let p = w.f.tracks[1].root(slam1);
-        w.f.events.push(Event::new(slam1, "slam", BRUNT, 0.65, p));
+        w.strike(slam1, Kind::Slam, VANE, p + vec3(0.0, 0.05, 0.0), vec3(0.0, 1.0, 0.0), 0.6, 0.05);
         w.f.events.push(Event::new(tech, "dodge", BRUNT, 0.5, p));
         w.hit(g, Kind::Grab, BRUNT, vec3(0.0, 1.2, 0.2), vec3(-1.0, 0.4, 0.0), 0.5, 0.13);
         w.strike(s1, Kind::Slam, BRUNT, vec3(home - 2.35, 0.05, 0.0), vec3(0.0, -1.0, 0.0), 0.7, 0.10);
@@ -689,9 +689,9 @@ impl Fight {
             shot(r + 0.12, r + 0.76, 0.3, Fighter(VANE, vec3(-0.5, 0.3, 0.0)), 4.3, -6.0, 0.0),
             shot(r + 0.90, r + 1.42, 0.24, Fighter(BRUNT, vec3(0.4, 0.3, 0.0)), 4.0, 6.0, 0.0),
             shot(c - 0.02, c + 0.022, 0.16, Both(vec3(0.0, 0.35, 0.0)), 3.9, -6.0, -4.0),
-            shot(q + 0.10, k - 0.18, 0.4, Both(vec3(-0.2, 0.35, 0.0)), 6.0, 6.0, 2.0),
-            shot(k - 0.17, k + 0.018, 0.3, Fighter(BRUNT, vec3(1.0, 0.95, 0.0)), 4.7, 8.0, 5.0),
-            shot(k + 0.06, ko + 0.30, 0.30, Place(vec3(11.0, 5.6, 0.0)), 16.0, -4.0, 0.0),
+            shot(q + 0.10, k - 0.18, 0.4, Both(vec3(0.1, 0.6, 0.0)), 7.0, 6.0, 2.0),
+            shot(k - 0.17, k + 0.018, 0.3, Fighter(BRUNT, vec3(1.0, 1.15, 0.0)), 5.3, 8.0, 5.0),
+            shot(k + 0.06, ko + 0.30, 0.30, Place(vec3(9.6, 5.6, 0.0)), 16.4, -4.0, 0.0),
             shot(ko + 0.42, end + 2.0, 0.55, Fighter(BRUNT, vec3(0.25, 0.42, 0.0)), 3.9, 9.0, 0.0),
         ];
         w.f

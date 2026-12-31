@@ -34,7 +34,9 @@ impl Style for Plain {
         we.set_environment(&e);
         w.root.add_child(&we);
 
-        let mut sky = Layer::new(w.root, &shader("plain/sky", &[]));
+        let mut air = shader("plain/sky", &[]);
+        air.set_render_priority(-100);
+        let mut sky = Layer::new(w.root, &air);
         sky.tris.quad([vec3(-1.0, -1.0, 0.0), vec3(1.0, -1.0, 0.0), vec3(1.0, 1.0, 0.0), vec3(-1.0, 1.0, 0.0)], Color::WHITE);
         sky.flush();
         sky.node.set_extra_cull_margin(16000.0);

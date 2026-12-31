@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+render_mode unshaded, cull_disabled, shadows_disabled;
 
 void vertex() {
 	POSITION = vec4(VERTEX.xy, 0.0000001, 1.0);
