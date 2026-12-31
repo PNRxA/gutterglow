@@ -116,7 +116,7 @@ fn fight(a: &[String]) {
         for r in &f.ribbons {
             let c = Vec3::from_array(s.models[r.fighter].color);
             for q in r.points.windows(2) {
-                p.glow(&e, [q[0].0, q[0].1, q[1].1, q[1].0], c, 0.6 * (1.0 - q[1].2 / 0.22));
+                p.glow(&e, [q[0].0, q[0].1, q[1].1, q[1].0], c, 0.6 * (1.0 - q[1].2 / 0.09).max(0.0));
             }
         }
         for m in &f.motes {

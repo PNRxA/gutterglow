@@ -3,7 +3,7 @@ use crate::body::Rig;
 use crate::camera::{Eye, Lens};
 use crate::chain::{Air, Chains};
 use crate::ease::{hash, lerp, smooth};
-use crate::fight::{EDGE, Event, Fight, Hit, Mote, PLATFORMS};
+use crate::fight::{EDGE, Event, Fight, Hit, Kind, Mote, PLATFORMS};
 use crate::mesh::Model;
 use crate::pose::Pose;
 use crate::track::Cut;
@@ -162,12 +162,17 @@ impl Show {
                 // the one who is hit shivers while the world stands still
                 for h in &fight.hits {
                     let r = fight.clock.real(h.t);
-                    if h.victim == f && real >= r && real < r + h.stop {
+                    if (h.victim == f || h.kind == Kind::Clash) && real >= r && real < r + h.stop {
                         let k = 1.0 - 0.75 * (real - r) / h.stop;
                         let s = if ((real - r) * 30.0) as u32 % 2 == 0 { 1.0 } else { -1.0 };
                         let d = if h.dir.y > 0.8 { vec3(0.35, 0.4, 0.0) } else { vec3(1.0, 0.1, 0.0) };
                         root += d * (s * k * (0.03 + 0.055 * h.power));
                     }
+                }
+                // the charge shakes him, more and more
+                let (c0, c1) = fight.charge;
+                if f == 1 && t > c0 && t < c1 {
+                    root.x += 0.022 * (t - c0) / (c1 - c0) * (real * 160.0).sin();
                 }
                 let w = world(root, now.facing);
                 let over = root.x.abs() < EDGE;
@@ -304,7 +309,7 @@ impl Show {
                 let p: Vec<_> = s
                     .points
                     .iter()
-                    .filter(|p| p.0 <= now && now - p.0 < 0.22)
+                    .filter(|p| p.0 <= now && now - p.0 < 0.16)
                     .map(|p| (p.1, p.2, now - p.0))
                     .collect();
                 (p.len() > 1).then_some(Ribbon { fighter: s.fighter, thrust: s.thrust, points: p })

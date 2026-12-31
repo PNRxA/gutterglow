@@ -249,6 +249,24 @@ pub fn poke_wind() -> Pose {
         ..stance()
     }
 }
+/// Between the two, so that the hand goes straight and not round.
+pub fn poke_mid() -> Pose {
+    Pose {
+        hx: 0.10,
+        hy: -0.32,
+        lean: 14.0,
+        yaw: 24.0,
+        twist: -4.0,
+        r: Arm { sw: 40.0, ..arm(-85.0, 10.0, 0.40) },
+        l: Arm { grip: 0.6, ..arm(-60.0, 6.0, 0.6) },
+        rl: on(-0.55, 0.12, 40.0, 30.0),
+        ll: on(0.78, 0.08, -8.0, 0.0),
+        wa: 2.0,
+        ws: -0.58,
+        hold: 0.0,
+        ..stance()
+    }
+}
 /// All in one line from the back heel to the tip.
 pub fn poke_hit() -> Pose {
     Pose {
@@ -310,6 +328,21 @@ pub fn launch_wind() -> Pose {
         ..stance()
     }
 }
+/// On its way round, low in front of the body and towards the camera.
+pub fn launch_low() -> Pose {
+    Pose {
+        hx: 0.02,
+        hy: -0.50,
+        lean: 26.0,
+        yaw: 44.0,
+        twist: 18.0,
+        r: arm(-100.0, 22.0, 0.9),
+        wa: -96.0,
+        wz: 74.0,
+        ws: -0.38,
+        ..launch_wind()
+    }
+}
 /// Sweeping through at the hip, the arc's fastest place.
 pub fn launch_mid() -> Pose {
     Pose {
@@ -320,10 +353,10 @@ pub fn launch_mid() -> Pose {
         twist: 0.0,
         bend: 0.0,
         look: 10.0,
-        r: arm(-50.0, 6.0, 0.97),
+        r: arm(-40.0, 6.0, 0.97),
         rl: on(-0.40, 0.14, 50.0, 30.0),
         ll: on(0.42, 0.08, 0.0, 0.0),
-        wa: -35.0,
+        wa: -14.0,
         ws: -0.45,
         hs: -0.85,
         ..stance()
@@ -575,6 +608,21 @@ pub fn caught() -> Pose {
         ..stance()
     }
 }
+/// On the big palm over his head: bent over it backwards, everything hangs.
+pub fn draped() -> Pose {
+    Pose {
+        yaw: 50.0,
+        bend: -58.0,
+        look: 60.0,
+        r: Arm { grip: 0.7, ..arm(120.0, 20.0, 0.96) },
+        l: Arm { grip: 0.0, ..arm(160.0, 30.0, 0.98) },
+        rl: up(-0.10, 0.10, 0.14, 60.0),
+        ll: up(0.22, 0.20, 0.10, 40.0),
+        wa: 60.0,
+        tum: -78.0,
+        ..caught()
+    }
+}
 /// Flat on the back, thrown open by the ground.
 pub fn floored() -> Pose {
     Pose {
@@ -728,6 +776,7 @@ pub fn all() -> Vec<(&'static str, Pose)> {
         ("poke_hit", poke_hit()),
         ("hop_back", hop_back()),
         ("launch_wind", launch_wind()),
+        ("launch_low", launch_low()),
         ("launch_mid", launch_mid()),
         ("launch_hit", launch_hit()),
         ("launch_over", launch_over()),
@@ -742,6 +791,8 @@ pub fn all() -> Vec<(&'static str, Pose)> {
         ("hurt", hurt()),
         ("flung", flung()),
         ("caught", caught()),
+        ("draped", draped()),
+        ("poke_mid", poke_mid()),
         ("floored", floored()),
         ("tuck", tuck()),
         ("kneel", kneel()),

@@ -20,7 +20,9 @@ struct Chain {
     len: Vec<f32>,
     gap: Vec<f32>,
     p: Vec<Vec3A>,
+    /// where they were before the step, and their speed
     q: Vec<Vec3A>,
+    v: Vec<Vec3A>,
 }
 
 pub struct Chains {
@@ -65,6 +67,7 @@ impl Chains {
                     gap: vec![],
                     p: vec![Vec3A::ZERO; c.count],
                     q: vec![Vec3A::ZERO; c.count],
+                    v: vec![Vec3A::ZERO; c.count],
                 }
             })
             .collect();
@@ -109,7 +112,7 @@ impl Chains {
                 for i in 1..c.count {
                     c.p[i] = c.p[i - 1] + par.matrix3 * c.seg[i - 1];
                 }
-                c.q.clone_from(&c.p);
+                c.v.fill(Vec3A::ZERO);
             }
         }
         for s in 0..sub {
@@ -118,8 +121,9 @@ impl Chains {
                 let par = *world * bones[c.parent];
                 let wing = if c.wing.is_some() { air.wing } else { 0.0 };
                 let keep = (-c.drag * h).exp();
+                c.q.clone_from(&c.p);
                 for i in 1..c.count {
-                    let v = (c.p[i] - c.q[i]) / h;
+                    let v = c.v[i];
                     let rel = v - air.wind;
                     let mut nv = air.wind + rel * keep;
                     nv.y -= 9.81 * 1.6 * c.gravity * (1.0 - 0.7 * wing) * h;
@@ -132,7 +136,6 @@ impl Chains {
                         nv += across * (f * sp * c.lift * 5.5 * h);
                         nv.z += (time * 5.1 - i as f32 * 0.7).sin() * sp * c.lift * 1.5 * h;
                     }
-                    c.q[i] = c.p[i];
                     c.p[i] += nv * h;
                     // towards the shape it was made in
                     let mut seg = c.seg[i - 1];
@@ -176,6 +179,7 @@ impl Chains {
                         c.p[i].y = air.floor + c.radius * 0.4;
                         c.q[i] = c.q[i].lerp(c.p[i], 0.3);
                     }
+                    c.v[i] = ((c.p[i] - c.q[i]) / h).clamp_length_max(26.0);
                 }
             }
             for i in 0..self.all.len() {

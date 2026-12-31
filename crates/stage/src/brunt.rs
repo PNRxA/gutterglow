@@ -379,10 +379,10 @@ pub fn slam_wind() -> Pose {
 pub fn slam_hit() -> Pose {
     Pose {
         hx: 0.10,
-        hy: -0.42,
-        lean: 48.0,
-        yaw: -10.0,
-        bend: 44.0,
+        hy: -0.36,
+        lean: 36.0,
+        yaw: -4.0,
+        bend: 38.0,
         twist: -24.0,
         look: -16.0,
         face: 0.0,
@@ -578,6 +578,25 @@ pub fn win() -> Pose {
         ..stance()
     }
 }
+/// Fist on the floor, looking at you.
+pub fn planted() -> Pose {
+    Pose {
+        hx: 0.04,
+        hy: -0.24,
+        lean: 26.0,
+        yaw: 50.0,
+        bend: 30.0,
+        twist: 0.0,
+        look: -2.0,
+        face: 46.0,
+        r: Arm { sw: 40.0, grip: 1.0, ..arm(-72.0, 24.0, 0.86) },
+        l: Arm { sw: 70.0, ..arm(-70.0, 20.0, 0.72) },
+        rl: on(-0.40, 0.26, 0.0, 45.0),
+        ll: on(0.34, 0.22, 0.0, 25.0),
+        sq: -0.04,
+        ..stance()
+    }
+}
 pub fn clash_wind() -> Pose {
     Pose {
         hy: -0.22,
@@ -644,5 +663,6 @@ pub fn all() -> Vec<(&'static str, Pose)> {
         ("squat", squat()),
         ("rise", rise()),
         ("win", win()),
+        ("planted", planted()),
     ]
 }

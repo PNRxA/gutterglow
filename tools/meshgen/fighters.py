@@ -171,8 +171,8 @@ def vane():
         f.hard(place(slab((.075, .085, .04), .01), (-.01, 1.175, .138 * g), X, V(0, 0, g)), 'pelvis', GEAR)
     # scarf: wound round the neck, two long tails
     f.hard(place(torus(.105, .045, 16, 8), (-.012, 1.80, 0), X, Y + X * .25), 'neck', CLOTH, smooth=True)
-    f.chain('scarf', 'neck', [(-.09 - .115 * i, 1.81 - .035 * i, .035) for i in range(14)], stiff=.05, drag=2.6, gravity=.38, lift=.8, radius=.05)
-    f.chain('tail', 'neck', [(-.09 - .105 * i, 1.79 - .05 * i, -.045) for i in range(9)], stiff=.05, drag=2.4, gravity=.42, lift=.8, radius=.05)
+    f.chain('scarf', 'neck', [(-.09 - .115 * i, 1.81 - .035 * i, .035) for i in range(14)], stiff=.06, drag=2.2, gravity=.62, lift=.42, radius=.05)
+    f.chain('tail', 'neck', [(-.09 - .105 * i, 1.79 - .05 * i, -.045) for i in range(9)], stiff=.06, drag=2.0, gravity=.66, lift=.42, radius=.05)
     wid = lambda u: .10 + .10 * np.sin(np.clip(u * 1.25, 0, 1) * np.pi * .75)
     fork = lambda c: -.10 * (1 - abs(c)) + .03 * c
     f.ribbon('scarf', wid, lambda u: .022 - .01 * u, CLOTH, Y, cut=fork, seed=.2)

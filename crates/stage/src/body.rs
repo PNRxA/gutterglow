@@ -239,7 +239,7 @@ impl Rig {
         }
 
         // arms; the right one first, because the left may hold the right one's weapon
-        let wdir = vec3a(
+        let mut wdir = vec3a(
             p.wa.to_radians().cos() * p.wz.to_radians().cos(),
             p.wa.to_radians().sin() * p.wz.to_radians().cos(),
             p.wz.to_radians().sin(),
@@ -315,6 +315,18 @@ impl Rig {
             let palm = wr + hd * g.palm;
             if !left {
                 pole = palm - wdir * p.ws;
+                if floor {
+                    // sign and butt slide over the ground instead of into it
+                    for (end, r) in [(1.36, 0.06), (-1.08, 0.08)] {
+                        let (low, reach) = (r - palm.y, end - p.ws);
+                        if wdir.y * reach < low {
+                            let y = (low / reach).clamp(-0.98, 0.98);
+                            let flat = vec3a(wdir.x, 0.0, wdir.z).normalize_or(X);
+                            wdir = flat * (1.0 - y * y).sqrt() + Y * y;
+                        }
+                    }
+                    pole = palm - wdir * p.ws;
+                }
                 set(self.weapon, frame(wdir, Z), pole);
             } else if p.hold <= 0.0 {
                 let a = p.wa2.to_radians();

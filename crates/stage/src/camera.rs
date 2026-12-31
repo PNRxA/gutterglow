@@ -54,8 +54,8 @@ impl Lens {
             let out = |p: Vec3| crate::ease::smooth(8.5, 12.0, p.x.abs());
             let (a, b) = (a.lerp(b, out(a)), b.lerp(a, out(b)));
             let mid = (a + b) * 0.5;
-            let wide = (a.x - b.x).abs() + 4.6;
-            let tall = (a.y - b.y).abs() + 3.3;
+            let wide = (a.x - b.x).abs() + 5.0;
+            let tall = (a.y - b.y).abs() + 3.7;
             let h = tall.max(wide * 9.0 / 16.0).clamp(4.4, 9.5);
             let y = (mid.y + 0.25).max(h * 0.5 - 1.15);
             let mut w = [mid.x, y, h, mid.x * -0.7, 0.0];
@@ -86,7 +86,7 @@ impl Lens {
             let t = i as f32 * dt;
             // a glance ahead makes up for part of the lag
             let w = want((i + 7).min(n - 1));
-            let om = [9.0, 8.0, 7.0, 5.0, 8.0];
+            let om = [9.5, 11.0, 8.0, 5.0, 8.0];
             for j in 0..5 {
                 v[j] += (om[j] * om[j] * (w[j] - x[j]) - 2.0 * om[j] * v[j]) * dt;
                 x[j] += v[j] * dt;
