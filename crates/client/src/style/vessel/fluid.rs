@@ -197,8 +197,8 @@ impl Fluid {
         // the one who is blown up at the border: all that was in him
         let (t, p) = show.fight.ko;
         for i in 0..420 {
-            let a = (i / 6) as f32 * 2.399 + r() * 0.12;
-            let sp = 3.0 + 25.0 * r().powf(1.4);
+            let a = hash(i / 6 + 60_000) * TAU + r() * 0.14;
+            let sp = (4.0 + 24.0 * hash(i / 6 + 61_000).powf(1.3)) * (0.7 + 0.5 * r());
             let v = vec3(a.cos(), a.sin(), (r() - 0.5) * 0.9) * sp;
             s.push(Drop {
                 born: t + 0.01 * r(),
@@ -221,7 +221,7 @@ impl Fluid {
     }
 
     /// Everything in the air at this moment, into the field picture.
-    pub fn air(&self, f: &Frame, o: &mut Tris) {
+    pub fn air(&self, f: &Frame, vent: Option<(Vec3, f32)>, o: &mut Tris) {
         let (right, up) = f.eye.axes();
         let t = f.action_t;
         // in slow motion drops hang round
@@ -406,6 +406,18 @@ impl Fluid {
                 };
                 let s = (0.03 + 0.05 * k(3)) * smooth(0.0, 0.15, u) * smooth(1.0, 0.85, u) * smooth(0.0, 0.25, b.charge);
                 brush.spot(p(r, a), p(r + (0.02 + 0.22 * u) * run, a - 0.02 - 0.11 * run), s, channel(1, 0.95));
+            }
+        }
+        // ---- pressure blows off through the pipe on his back
+        if let Some((p, k)) = vent {
+            for i in 0..46u32 {
+                let h = |j: u32| hash(i * 9 + j + 3300);
+                let u = (t * 2.3 + h(0)).fract();
+                let v = vec3(1.6 * (h(1) - 0.5) - 0.7, 5.5 + 3.0 * h(2), 0.8 * (h(3) - 0.5)) * (0.55 + 0.6 * k);
+                let d = u / 2.3 * 1.5;
+                let at = |d: f32| p + v * d - Vec3::Y * (5.5 * d * d);
+                let r = lerp(0.085, 0.035, u) * (0.6 + 0.8 * h(4)) * k.sqrt() * (1.0 - smooth(0.7, 1.0, u));
+                brush.spot(at((d - 0.03 * run).max(0.0)), at(d), r, channel(1, 0.8));
             }
         }
         if let Some((p, a)) = f.blast {

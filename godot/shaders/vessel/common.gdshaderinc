@@ -40,6 +40,8 @@ vec3 haze(vec3 c, vec3 eye, vec3 p) {
 	// it lies on the water and round the slab; above it is night
 	float y = eye.y + d.y / len * min(len, 34.0);
 	float low = 0.42 + 1.25 * exp(-pow((y - 1.2) / 4.2, 2.0)) * (0.55 + 0.45 * exp(-pow((eye.x + d.x / len * min(len, 34.0) - 2.0) / 13.0, 2.0)));
+	// one broken pixel would become a star in the glow
+	c = dot(c, vec3(1.0)) < 200.0 ? max(c, vec3(0.0)) : vec3(0.0);
 	return c * k + air_colour(d / len) * (1.0 - k) * 1.25 * low + airlight(eye, p) * mix(0.45, 1.0, clamp(low - 0.35, 0.0, 1.0));
 }
 // Light of one colour that keeps its colour while it gets stronger, and turns white only when very hot.

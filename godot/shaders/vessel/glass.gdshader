@@ -141,7 +141,7 @@ void fragment() {
 	vec3 fd = fract(fc) - 0.5 - (fh - 0.5) * 0.3;
 	float fr = length(fd * vec3(1.0, 0.72, 1.0));
 	smear += step(0.62, fh.x) * smoothstep(0.26, 0.2, fr) * (0.10 + 0.16 * smoothstep(-0.3, 0.6, sin(fr * 170.0 + n2.x * 9.0)));
-	float rough = glass ? 0.045 + dirt * 0.36 + smear + seam * 0.10 : cloth ? 0.52 : 0.30 + 0.4 * n2.y + dirt * 0.2;
+	float rough = glass ? 0.045 + dirt * 0.55 + smear + seam * 0.10 : cloth ? 0.52 : 0.30 + 0.4 * n2.y + dirt * 0.2;
 	// beads and running water
 	vec3 bc = rest * 34.0;
 	ivec3 bi = ivec3(floor(bc));
@@ -168,6 +168,7 @@ void fragment() {
 	float heat = 0.25 + 0.75 * smoothstep(0.75, 1.0, fill) + over * 0.35 + gulp * 0.35 + charge * 0.25;
 	float power = 1.0 + gulp * 0.5 + hurt * 1.0 + over * 0.10 + charge * 0.15;
 	float wet_part = 0.0;
+	float line = 0.0;
 	float under = smoothstep(-0.004, 0.004, S - wp.y) * step(0.01, fill);
 	if (glass && fill > 0.01) {
 		float sum = 0.0;
@@ -213,7 +214,8 @@ void fragment() {
 		float near = exp(-abs(wp.y - S) / 0.0065);
 		float back = exp(-abs(bk.y - level(bk)) / 0.010);
 		float film = smoothstep(0.0, 0.01, wp.y - S) * smoothstep(0.0, 0.01, level(bk) - bk.y);
-		en += (near * 2.6 + back * 1.0 + film * 0.5) * (fill < 0.995 ? 1.0 : 0.0);
+		line = near * (fill < 0.995 ? 1.0 : 0.0);
+		en += (near * 1.0 + back * 1.0 + film * 0.6) * (fill < 0.995 ? 1.0 : 0.0);
 		// light creeps up inside the empty glass
 		en += exp(-max(wp.y - S, 0.0) / 0.09) * (1.0 - under) * 0.28;
 		en *= power;
@@ -254,19 +256,19 @@ void fragment() {
 	vec3 sky = env(R, rough);
 	// light from the own floor and from behind makes the edge of the figure
 	float rim = pow(1.0 - ndv, 3.0) * smoothstep(-0.5, 0.6, N.y + 0.25 * N.x);
-	vec3 c = base * (dif + 0.05) * ao + F * sky * ao * (1.0 - 0.6 * dirt) + spc * mix(F * 1.6, vec3(0.5), 0.06);
+	vec3 c = base * (dif + 0.05) * ao + F * sky * ao * (1.0 - 0.88 * dirt) + spc * mix(F * 1.6, vec3(0.5), 0.06);
 	c += vec3(0.42, 0.54, 0.54) * (0.35 + 1.1 * smoothstep(0.0, 0.8, N.x * 0.8 + N.y * 0.5)) * rim * (0.35 + 0.65 * n2.w) * (1.0 - 0.5 * rough);
 	c += tint * pow(1.0 - ndv, 2.6) * 0.16;
 	if (glass) {
 		// broken edges catch what light there is
 		c += (0.03 + 0.4 * sky) * seam * exp(-edge / 0.004) * 0.35;
 		c = mix(c, vec3(0.002), crack * 0.6);
-		lit = neon(hu, en * clear);
+		lit = neon(hu, en * clear) + neon(tint, line * 2.6) * smoothstep(0.0, 0.3, ndv);
 		c = c * (1.0 - gone) + lit;
-		float near_l = under + (1.0 - under) * exp(-max(wp.y - S, 0.0) / 0.22);
+		float near_l = under + (1.0 - under) * exp(-max(wp.y - S, 0.0) / 0.09);
 		float ember = 0.10 * exp(-c1.z * 5.0) + 0.02;   // a rest of light, always, near the heart
 		float g = max(near_l * step(0.01, fill), ember) + hurt * 0.7;
-		c += neon(tint, crack * g * (2.0 + 1.6 * smoothstep(0.7, 1.0, fill) * under + 1.6 * over + 1.5 * hurt));
+		c += neon(tint, crack * g * (2.0 + 1.6 * smoothstep(0.7, 1.0, fill) * under + 0.8 * over + 1.5 * hurt));
 		c += tint * seam * g * 0.35;
 	} else {
 		// iron and cloth take it up later, from the heart outwards

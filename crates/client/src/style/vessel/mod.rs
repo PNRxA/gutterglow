@@ -690,7 +690,15 @@ impl Style for Vessel {
 
         // ---- loose things
         if let (Some(l), Some(fl)) = (&mut self.field, &self.fluid) {
-            fl.air(f, &mut l.tris);
+            let vent = f.fighters.iter().zip(w.figures.iter()).find(|(b, _)| b.who == 1).and_then(|(b, g)| {
+                let k = (smooth(0.0, 0.08, b.change) * (1.0 - smooth(0.80, 1.0, b.change))).max(0.6 * b.charge);
+                let m = &w.cast.models[1];
+                let i = (0..m.pos.len())
+                    .filter(|i| m.a0[*i][0] > 7.5)
+                    .max_by(|i, j| m.pos[*i][1].total_cmp(&m.pos[*j][1]))?;
+                (k > 0.02).then(|| (b.world.transform_point3(g.pos[i]), k))
+            });
+            fl.air(f, vent, &mut l.tris);
             l.flush();
         }
         if let Some(mut l) = self.spray.take() {

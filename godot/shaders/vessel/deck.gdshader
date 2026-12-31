@@ -100,7 +100,7 @@ void fragment() {
 		c = base * (dif * dark + vec3(0.05, 0.065, 0.068) * dark) + r * fr * mix(1.0, dark, 0.35) + spc * mix(0.10, 0.35, pool);
 		if (amount > 0.01) {
 			vec3 q = fl.rgb / amount;
-			float ink = smoothstep(0.42, 0.6, texture(noise, vec3(p.x * 0.9, now * 0.05, p.y * 0.9)).x * 0.5 + b.x * 0.5);
+			float ink = smoothstep(0.34, 0.70, texture(noise, vec3(p.x * 0.7, now * 0.05, p.y * 0.7)).x * 0.75 + b.x * 0.25);
 			vec3 hu = q.r * mix(hue[0], hue[1], ink) + q.g * mix(hue[2], hue[3], ink) + q.b * vec3(0.85, 1.0, 0.8);
 			float rim = smoothstep(line + 0.16, line + 0.02, amount);
 			float deep = clamp((amount - line) * 1.2, 0.0, 1.0);
@@ -109,7 +109,7 @@ void fragment() {
 		}
 		// worn bright rim at the edge one falls from
 		float ed = min(8.0 - abs(p.x), 1.7 - p.y);
-		c += vec3(0.30, 0.37, 0.36) * smoothstep(0.045, 0.02, ed) * (0.6 + 0.8 * b.y);
+		c += vec3(0.30, 0.37, 0.36) * smoothstep(0.045, 0.02, ed) * (0.7 + 0.5 * a.y);
 	} else {
 		// the cut: bright steel at the top, slag and rust runs beneath
 		float d = -wp.y;
@@ -121,7 +121,7 @@ void fragment() {
 		shine(wp, n, V, 0.35, 0.15, dif, spc);
 		c = base * (dif + vec3(0.13, 0.17, 0.17)) + spc * 0.2 + env(reflect(-V, n), 0.35) * 0.08;
 		c *= mix(1.6, 0.8, smoothstep(0.10, 0.5, d));
-		c += vec3(0.42, 0.52, 0.50) * smoothstep(0.040, 0.022, d) * (0.35 + 0.9 * smoothstep(0.35, 0.65, m.x));
+		c += vec3(0.42, 0.52, 0.50) * smoothstep(0.040, 0.022, d) * (0.55 + 0.6 * smoothstep(0.35, 0.65, b.x));
 		// studs under the edge, notches of the torch
 		vec2 rv = vec2((fract(wp.x * 2.5) - 0.5) / 2.5, d - 0.13);
 		float rr = length(rv);
