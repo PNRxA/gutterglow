@@ -6,6 +6,7 @@ pub use gutterglow_stage::body::Shape;
 use gutterglow_stage::show::{Cast, Frame, Sampling};
 
 mod plain;
+mod wight;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Scene {
@@ -68,6 +69,8 @@ pub fn by_name(n: &str) -> Option<Box<dyn Style>> {
             heart: true,
             ..Default::default()
         }),
+        "wight" => Box::new(wight::Wight::default()),
+        "wight-calm" => Box::new(wight::Wight::calm()),
         _ => return None,
     })
 }
