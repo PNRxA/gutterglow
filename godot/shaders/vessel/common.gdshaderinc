@@ -7,9 +7,9 @@ uniform int ln = 0;
 uniform float now = 0.0;
 
 const int LAMPS = 6;
-// the flood bank on the crane; two bulkhead lamps under the hatches; far quay; the ship's inside; a sodium lamp
-const vec3 LP[6] = {vec3(9.5, 11.5, -25.0), vec3(-4.7, 3.55, 0.2), vec3(4.7, 3.55, 0.2), vec3(-21.0, 3.0, -30.0), vec3(-9.0, 2.5, -40.0), vec3(27.0, 0.5, -46.0)};
-const vec3 LC[6] = {vec3(120.0, 178.0, 176.0), vec3(2.6, 2.5, 1.9), vec3(2.6, 2.5, 1.9), vec3(17.0, 20.0, 12.0), vec3(26.0, 37.0, 30.0), vec3(58.0, 30.0, 8.0)};
+// the flood bank on the crane; two bulkhead lamps under the hatches; far quay; the torch at the ship's cut; a sodium lamp
+const vec3 LP[6] = {vec3(9.5, 11.5, -25.0), vec3(-4.7, 3.55, 0.2), vec3(4.7, 3.55, 0.2), vec3(-21.0, 3.0, -30.0), vec3(-3.2, 6.6, -35.2), vec3(27.0, 0.5, -46.0)};
+const vec3 LC[6] = {vec3(120.0, 178.0, 176.0), vec3(2.6, 2.5, 1.9), vec3(2.6, 2.5, 1.9), vec3(17.0, 20.0, 12.0), vec3(30.0, 42.0, 46.0), vec3(58.0, 30.0, 8.0)};
 
 vec3 air_colour(vec3 d) {
 	float up = clamp(d.y, -0.4, 0.6);
@@ -32,6 +32,7 @@ vec3 airlight(vec3 eye, vec3 p) {
 	}
 	return s;
 }
+float sq(float x) { return x * x; }
 vec3 haze(vec3 c, vec3 eye, vec3 p) {
 	vec3 d = p - eye;
 	float len = length(d);
@@ -39,7 +40,7 @@ vec3 haze(vec3 c, vec3 eye, vec3 p) {
 	float k = exp(-far * 0.017);
 	// it lies on the water and round the slab; above it is night
 	float y = eye.y + d.y / len * min(len, 34.0);
-	float low = 0.42 + 1.25 * exp(-pow((y - 1.2) / 4.2, 2.0)) * (0.55 + 0.45 * exp(-pow((eye.x + d.x / len * min(len, 34.0) - 2.0) / 13.0, 2.0)));
+	float low = 0.42 + 1.25 * exp(-sq((y - 1.2) / 4.2)) * (0.55 + 0.45 * exp(-sq((eye.x + d.x / len * min(len, 34.0) - 2.0) / 13.0)));
 	// one broken pixel would become a star in the glow
 	c = dot(c, vec3(1.0)) < 200.0 ? max(c, vec3(0.0)) : vec3(0.0);
 	return c * k + air_colour(d / len) * (1.0 - k) * 1.25 * low + airlight(eye, p) * mix(0.45, 1.0, clamp(low - 0.35, 0.0, 1.0));

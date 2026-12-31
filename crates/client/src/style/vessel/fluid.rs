@@ -139,14 +139,14 @@ impl Fluid {
                     // neighbours fly almost together: strands between them
                     let g = (i / 5) as f32;
                     let a = (hash(g as u32 * 7 + (h.t * 100.0) as u32) - 0.5) * 2.6 + (r() - 0.5) * 0.22;
-                    let sp = (2.5 + 11.0 * h.power) * (0.35 + 0.75 * r());
+                    let sp = (2.5 + 11.0 * h.power) * (0.10 + 1.10 * r().powf(1.3));
                     let v = (away * a.cos() + side * a.sin()) * sp
                         + vec3(0.0, 1.8 * r(), (r() - 0.45) * 5.5);
                     s.push(Drop {
                         born: h.t + 0.012 * r(),
                         p: h.pos + v * 0.012,
                         v,
-                        size: (0.017 + 0.070 * r().powi(4)) * (0.75 + 0.6 * h.power),
+                        size: (0.014 + 0.066 * r().powi(5)) * (0.75 + 0.6 * h.power),
                         who: f,
                         g: G,
                         land: None,
@@ -196,15 +196,15 @@ impl Fluid {
         }
         // the one who is blown up at the border: all that was in him
         let (t, p) = show.fight.ko;
-        for i in 0..420 {
+        for i in 0..260 {
             let a = hash(i / 6 + 60_000) * TAU + r() * 0.14;
             let sp = (4.0 + 24.0 * hash(i / 6 + 61_000).powf(1.3)) * (0.7 + 0.5 * r());
-            let v = vec3(a.cos(), a.sin(), (r() - 0.5) * 0.9) * sp;
+            let v = vec3(a.cos(), a.sin(), (r() - 0.5) * 0.3) * sp * (1.15 - 0.55 * a.cos());
             s.push(Drop {
                 born: t + 0.01 * r(),
                 p: p + v * 0.02,
                 v,
-                size: 0.08 + 0.32 * r().powi(3),
+                size: 0.05 + 0.26 * r().powi(4),
                 who: 0,
                 g: 5.0,
                 land: None,
@@ -394,7 +394,7 @@ impl Fluid {
         if b.len() == 2 && b[1].charge > 0.0 {
             let b = &b[1];
             let mid = b.root + vec3(-0.1 * b.facing, 1.1, 0.0);
-            for i in 0..84u32 {
+            for i in 0..50u32 {
                 let k = |j: u32| hash(i * 13 + j + 900);
                 let clock = t * (1.1 + 1.2 * b.charge) + k(0);
                 let u = clock.fract();
@@ -404,7 +404,7 @@ impl Fluid {
                     let q = mid + right * (a.cos() * r) + up * (a.sin() * r * 0.75);
                     vec3(q.x, q.y.max(0.04), q.z)
                 };
-                let s = (0.014 + 0.062 * k(3).powi(3)) * smooth(0.0, 0.15, u) * smooth(1.0, 0.85, u) * smooth(0.0, 0.25, b.charge);
+                let s = (0.021 + 0.055 * k(3).powi(3)) * smooth(0.0, 0.15, u) * smooth(1.0, 0.85, u) * smooth(0.0, 0.25, b.charge);
                 let line: Vec<(Vec3, f32, f32)> = (0..=6)
                     .map(|j| {
                         let e = j as f32 / 6.0;
@@ -438,14 +438,15 @@ impl Fluid {
         }
         if let Some((p, a)) = f.blast {
             // the burst itself: thick rays, then the ring of drops takes over
-            for i in 0..34u32 {
+            for i in 0..26u32 {
                 let k = |j: u32| hash(i * 11 + j + 7000);
                 let th = k(0) * TAU;
-                let l = 3.0 + 8.5 * k(1);
+                // most of it is thrown back over the stage
+                let l = (2.5 + 7.5 * k(1)) * (1.25 - 0.75 * th.cos());
                 let head = l * (1.0 - (-a * 9.0).exp());
-                let tail = l * smooth(0.02, 0.55, a);
+                let tail = l * smooth(0.0, 0.34, a);
                 let dir = right * th.cos() + up * th.sin();
-                let r = (0.16 + 0.40 * k(2)) * (1.0 - smooth(0.2, 0.7, a) * 0.7);
+                let r = (0.14 + 0.46 * k(2) * k(2)) * (1.0 - smooth(0.2, 0.7, a) * 0.7);
                 if head > tail {
                     let turn = up * dir.dot(right) - right * dir.dot(up);
                     let line: Vec<(Vec3, f32, f32)> = (0..=8)

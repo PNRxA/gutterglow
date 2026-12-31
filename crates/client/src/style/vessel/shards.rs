@@ -97,7 +97,7 @@ fn piece(p: &Plate, pos: &[Vec3], nrm: &[Vec3]) -> Piece {
 
 /// Draws one plate moved, turned and scaled about its middle.
 #[allow(clippy::too_many_arguments)]
-fn draw(o: &mut Tris, p: &Plate, pos: &[Vec3], nrm: &[Vec3], c: &Piece, at: Vec3, q: Quat, s: f32, light: [f32; 3]) {
+fn draw(o: &mut Tris, p: &Plate, pos: &[Vec3], nrm: &[Vec3], c: &Piece, at: Vec3, q: Quat, s: f32, light: [f32; 3], heat: f32) {
     let seed = p.id[1];
     for t in &p.tris {
         let k: Vec<i32> = t
@@ -109,7 +109,7 @@ fn draw(o: &mut Tris, p: &Plate, pos: &[Vec3], nrm: &[Vec3], c: &Piece, at: Vec3
                     at + q * v * s,
                     q * nrm[*i as usize],
                     Color::from_rgba(light[0], light[1], light[2], e),
-                    (seed, 0.0),
+                    (seed, heat),
                 )
             })
             .collect();
@@ -131,7 +131,7 @@ pub fn lift(o: &mut Tris, plates: &[Plate], pos: &[Vec3], nrm: &[Vec3], share: f
         let ax = vec3(p.id[1] - 0.5, p.id[2] - 0.5, 0.3).normalize();
         let q = Quat::from_axis_angle(ax, k * (0.35 + 0.35 * bob) * (p.id[2] - 0.3) * 2.0);
         let l = tint.map(|x| (x * 0.8 + 0.12) * (0.8 + over));
-        draw(o, p, pos, nrm, &c, c.mid + c.n * d + Vec3::Y * d * 0.35, q, 0.92, l);
+        draw(o, p, pos, nrm, &c, c.mid + c.n * d + Vec3::Y * d * 0.35, q, 0.92, l, 0.2);
     }
 }
 
@@ -142,13 +142,14 @@ pub fn shatter(o: &mut Tris, plates: &[Plate], pos: &[Vec3], nrm: &[Vec3], from:
         let c = piece(p, pos, nrm);
         let r = |k: u32| hash(i as u32 * 7 + k + 40_000);
         let d = (c.mid - from).normalize_or(Vec3::Y);
-        let v = (d + vec3(r(0) - 0.5, r(1) - 0.5, r(2) - 0.3)).normalize_or(Vec3::Y) * (6.0 + 22.0 * r(3));
+        let v = (d + vec3(r(0) - 0.5, r(1) - 0.5, r(2) - 0.3)).normalize_or(Vec3::Y);
+        let v = (v - Vec3::X * 0.35) * (6.0 + 34.0 * r(3));
         let at = c.mid + v * (1.0 - (-a * drag).exp()) / drag - Vec3::Y * (1.6 * a * a);
         let ax = vec3(r(4) - 0.5, r(5) - 0.5, r(6) - 0.5).normalize_or(Vec3::Y);
         let q = Quat::from_axis_angle(ax, (r(6) * 9.0 + 2.0) * (1.0 - (-a * 2.0).exp()) * 1.6);
-        let k = (-a * 1.4).exp() * 1.8;
-        let s = 1.0 + 2.6 * smooth(0.0, 0.14, a);
-        draw(o, p, pos, nrm, &c, at, q, s, tint.map(|x| (x + 0.08) * k));
+        let k = (-a * 0.9).exp();
+        let s = 1.0 + 3.6 * smooth(0.0, 0.16, a);
+        draw(o, p, pos, nrm, &c, at, q, s, tint.map(|x| (x * 0.9 + 0.1) * k), (-a * 1.1).exp());
     }
 }
 
@@ -234,8 +235,8 @@ pub fn splinters(o: &mut Tris, f: &Frame, tints: [[f32; 3]; 2], end: Option<f32>
                 vec3(r(4) - 0.5, r(5) - 0.5, r(6) - 0.5).normalize_or(Vec3::Y),
                 (2.0 + 5.0 * r(7)) * spin + r(8) * 6.0,
             );
-            let l = 0.03 + 0.09 * r(3).powi(2);
-            splinter(o, vec3(x + 0.25 * s.min(ta), y, z), q, l, l * 0.45, tints[0].map(|c| c * 0.7), r(6));
+            let l = 0.035 + 0.15 * r(3).powi(2);
+            splinter(o, vec3(x + 0.25 * s.min(ta), y, z), q, l, l * 0.45, tints[0].map(|c| c * 0.42), r(6));
         }
     }
 }

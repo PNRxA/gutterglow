@@ -32,7 +32,7 @@ void fragment() {
 		vec3 n = normalize(N + (b.xyz - 0.5) * (0.35 + 0.3 * rust));
 		vec3 dif, spc;
 		shine(wp, n, V, rough, 0.1, dif, spc);
-		float f = 0.04 + 0.6 * pow(1.0 - max(dot(n, V), 0.0), 5.0) * (1.0 - rough);
+		float f = 0.04 + 0.6 * pow(max(1.0 - max(dot(n, V), 0.0), 0.0), 5.0) * (1.0 - rough);
 		vec3 c = base * (dif + vec3(0.055, 0.08, 0.085) * (0.6 + 0.4 * N.y)) + spc * 0.12 + env(reflect(-V, n), rough) * f;
 		ALBEDO = haze(c, cam, wp);
 	}

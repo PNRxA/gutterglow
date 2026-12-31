@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, blend_mix, depth_draw_never;
 #include "common.gdshaderinc"
-// Clear water thrown up, mist of rain on shoulders, breath of steam. COLOR.a strength, COLOR.r: 0 droplet, 1 mist, COLOR.g seed
+// Clear water thrown up, mist of rain on shoulders, breath of steam. COLOR.a strength, COLOR.r: 0 droplet, 1 mist, 0.5 spark of the cutting torch, COLOR.g seed
 varying vec3 wp;
 void vertex() { wp = VERTEX; }
 void fragment() {
@@ -15,6 +15,10 @@ void fragment() {
 		c += lc[i] * 0.10 / (0.3 + dot(q, q));
 	}
 	float a;
+	if (COLOR.r > 0.3 && COLOR.r < 0.7) {
+		ALBEDO = mix(vec3(5.0, 1.5, 0.25), vec3(3.0, 4.0, 5.0), COLOR.g);
+		ALPHA = clamp(COLOR.a * (1.0 - r * r), 0.0, 1.0);
+	} else {
 	if (COLOR.r < 0.5) {
 		a = smoothstep(1.0, 0.6, r);
 		c *= 0.5 + 2.2 * smoothstep(0.45, 0.0, length(u - vec2(0.25, 0.3)));
@@ -24,4 +28,5 @@ void fragment() {
 	}
 	ALBEDO = c;
 	ALPHA = clamp(a * COLOR.a, 0.0, 1.0);
+	}
 }

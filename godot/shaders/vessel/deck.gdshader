@@ -95,13 +95,13 @@ void fragment() {
 			ws += w;
 		}
 		r /= ws;
-		float fr = 0.03 + 0.97 * pow(1.0 - max(dot(n, V), 0.0), 5.0);
+		float fr = 0.03 + 0.97 * pow(max(1.0 - max(dot(n, V), 0.0), 0.0), 5.0);
 		fr = mix(fr * 0.42 * (1.0 - 0.5 * rust), fr, max(pool, liquid)) ;
 		c = base * (dif * dark + vec3(0.05, 0.065, 0.068) * dark) + r * fr * mix(1.0, dark, 0.35) + spc * mix(0.10, 0.35, pool);
 		if (amount > 0.01) {
 			vec3 q = fl.rgb / amount;
 			float ink = smoothstep(0.34, 0.70, texture(noise, vec3(p.x * 0.7, now * 0.05, p.y * 0.7)).x * 0.75 + b.x * 0.25);
-			vec3 hu = q.r * mix(hue[0], hue[1], ink) + q.g * mix(hue[2], hue[3], ink) + q.b * vec3(0.85, 1.0, 0.8);
+			vec3 hu = q.r * mix(hue[0], hue[1], ink) + q.g * mix(hue[2], hue[3], ink) + q.b * vec3(1.0, 0.98, 0.8);
 			float rim = smoothstep(line + 0.16, line + 0.02, amount);
 			float deep = clamp((amount - line) * 1.2, 0.0, 1.0);
 			c = mix(c, neon(hu, 0.10 + 0.34 * deep + 0.24 * rim) + r * fr * 0.6 + spc * 0.3, liquid * 0.94);

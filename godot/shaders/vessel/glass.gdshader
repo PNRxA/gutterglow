@@ -251,14 +251,14 @@ void fragment() {
 		f0 = mix(vec3(0.33, 0.34, 0.34), vec3(0.06, 0.045, 0.035), rust);
 		rough = mix(rough, 0.75, rust * (1.0 - run));
 	}
-	vec3 F = f0 + (1.0 - f0) * pow(1.0 - cosv, 5.0) * (1.0 - rough * 0.8);
+	vec3 F = f0 + (1.0 - f0) * pow(max(1.0 - cosv, 0.0), 5.0) * (1.0 - rough * 0.8);
 	vec3 R = reflect(-V, pn);
 	vec3 sky = env(R, rough);
 	// light from the own floor and from behind makes the edge of the figure
-	float rim = pow(1.0 - ndv, 3.0) * smoothstep(-0.5, 0.6, N.y + 0.25 * N.x);
+	float rim = pow(max(1.0 - ndv, 0.0), 3.0) * smoothstep(-0.5, 0.6, N.y + 0.25 * N.x);
 	vec3 c = base * (dif + 0.05) * ao + F * sky * ao * (1.0 - 0.88 * dirt) + spc * mix(F * 1.6, vec3(0.5), 0.06);
 	c += vec3(0.42, 0.54, 0.54) * (0.35 + 1.1 * smoothstep(0.0, 0.8, N.x * 0.8 + N.y * 0.5)) * rim * (0.35 + 0.65 * n2.w) * (1.0 - 0.5 * rough);
-	c += tint * pow(1.0 - ndv, 2.6) * 0.16;
+	c += tint * pow(max(1.0 - ndv, 0.0), 2.6) * 0.16;
 	if (glass) {
 		// broken edges catch what light there is
 		c += (0.03 + 0.4 * sky) * seam * exp(-edge / 0.004) * 0.35;

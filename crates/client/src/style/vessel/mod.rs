@@ -318,7 +318,7 @@ impl Vessel {
         m.sort_by(|a, b| b.size.total_cmp(&a.size));
         for m in m.iter().take(3) {
             let c = m.from.map_or(vec3(0.8, 1.0, 0.75), hue);
-            l.push((0.1, m.pos, 0.1, c * m.size * 4.0));
+            l.push((0.1, m.pos, 0.1, c * m.size * 6.0));
         }
         l.sort_by(|a, b| b.0.total_cmp(&a.0));
         l.truncate(10);
@@ -364,6 +364,21 @@ impl Vessel {
                     o.sprite(foot + vec3(x, 0.12 + a * 0.4, 0.2), right, up, s, c);
                 }
             }
+        }
+        // somebody is still cutting at the ship
+        let torch = vec3(-3.2, 6.6, -34.9);
+        let on = 0.65 + 0.35 * (f.t * 31.0).sin() * (f.t * 17.0).sin();
+        o.sprite(torch, right, up, 0.30, Color::from_rgba(0.5, 1.0, 0.0, 0.8 * on));
+        for i in 0..70u32 {
+            let c = f.action_t * 0.55 + hash(i * 3 + 12_000);
+            let r = |k: u32| hash(i * 7 + k + (c as u32) * 911 + 12_500);
+            let u = c.fract() / 0.55;
+            let v = vec3((r(0) - 0.6) * 5.0, 2.5 * r(1), 1.5 * r(2));
+            let p = torch + v * u - Vec3::Y * (4.4 * u * u);
+            let d = (v - Vec3::Y * (8.8 * u)) * 0.030;
+            let w = d.normalize_or(up).cross(right.cross(up)) * 0.035;
+            let c = Color::from_rgba(0.5, 0.0, 0.0, (1.0 - u / 1.82) * 0.9);
+            o.quad([p - d - w, p + d - w, p + d + w, p - d + w], c);
         }
         // rain on whatever faces up
         for (i, (g, b)) in w.figures.iter().zip(&f.fighters).enumerate() {
@@ -416,6 +431,9 @@ impl Style for Vessel {
         e.set_tonemapper(ToneMapper::FILMIC);
         e.set_tonemap_exposure(1.0);
         e.set_tonemap_white(5.0);
+        e.set_adjustment_enabled(true);
+        e.set_adjustment_contrast(1.10);
+        e.set_adjustment_saturation(1.12);
         e.set_glow_enabled(true);
         e.set_glow_blend_mode(GlowBlendMode::ADDITIVE);
         e.set_glow_intensity(0.42);
