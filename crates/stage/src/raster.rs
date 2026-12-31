@@ -24,7 +24,12 @@ impl Pic {
             let c = Vec3::splat(0.36 + 0.16 * (y as f32 / h as f32));
             rgb[y * w..(y + 1) * w].fill(c);
         }
-        Self { w, h, rgb, z: vec![f32::INFINITY; w * h] }
+        Self {
+            w,
+            h,
+            rgb,
+            z: vec![f32::INFINITY; w * h],
+        }
     }
 
     fn tri(&mut self, v: [Vec4; 3], mut f: impl FnMut(f32, f32, f32) -> Vec3) {
@@ -33,7 +38,11 @@ impl Pic {
         }
         let (w, h) = (self.w as f32, self.h as f32);
         let s = v.map(|p| {
-            vec3((p.x / p.w * 0.5 + 0.5) * w, (0.5 - p.y / p.w * 0.5) * h, 1.0 / p.w)
+            vec3(
+                (p.x / p.w * 0.5 + 0.5) * w,
+                (0.5 - p.y / p.w * 0.5) * h,
+                1.0 / p.w,
+            )
         });
         let area = (s[1].x - s[0].x) * (s[2].y - s[0].y) - (s[2].x - s[0].x) * (s[1].y - s[0].y);
         if area.abs() < 1e-9 {
@@ -67,7 +76,15 @@ impl Pic {
         }
     }
 
-    pub fn mesh(&mut self, eye: &Eye, pos: &[Vec3], nrm: &[Vec3], a0: &[[f32; 4]], tris: &[[u32; 3]], look: &Look) {
+    pub fn mesh(
+        &mut self,
+        eye: &Eye,
+        pos: &[Vec3],
+        nrm: &[Vec3],
+        a0: &[[f32; 4]],
+        tris: &[[u32; 3]],
+        look: &Look,
+    ) {
         let m = eye.matrix(self.w as f32 / self.h as f32);
         let clip: Vec<Vec4> = pos.iter().map(|p| m * p.extend(1.0)).collect();
         for t in tris {
@@ -83,10 +100,19 @@ impl Pic {
                 }
                 if look.clay {
                     let l = n.dot(vec3(-0.4, 0.75, 0.55).normalize()) * 0.4 + 0.5;
-                    return Vec3::splat(l * 0.8) * if part == 3 { look.color * 0.5 + 0.5 } else { Vec3::ONE };
+                    return Vec3::splat(l * 0.8)
+                        * if part == 3 {
+                            look.color * 0.5 + 0.5
+                        } else {
+                            Vec3::ONE
+                        };
                 }
                 let h = a0[i[0]][1] * a + a0[i[1]][1] * b + a0[i[2]][1] * c;
-                let lit = if h < look.fill { 0.35 + 0.4 * n.y.max(0.0) } else { 0.0 };
+                let lit = if h < look.fill {
+                    0.35 + 0.4 * n.y.max(0.0)
+                } else {
+                    0.0
+                };
                 Vec3::splat(0.01) + look.color * (rim * 0.55 + lit)
             });
         }
@@ -96,8 +122,18 @@ impl Pic {
     pub fn block(&mut self, eye: &Eye, a: Vec3, b: Vec3, c: Vec3) {
         let m = eye.matrix(self.w as f32 / self.h as f32);
         let p = |x: f32, y: f32, z: f32| m * vec4(x, y, z, 1.0);
-        let top = [p(a.x, b.y, a.z), p(b.x, b.y, a.z), p(b.x, b.y, b.z), p(a.x, b.y, b.z)];
-        let front = [p(a.x, a.y, b.z), p(b.x, a.y, b.z), p(b.x, b.y, b.z), p(a.x, b.y, b.z)];
+        let top = [
+            p(a.x, b.y, a.z),
+            p(b.x, b.y, a.z),
+            p(b.x, b.y, b.z),
+            p(a.x, b.y, b.z),
+        ];
+        let front = [
+            p(a.x, a.y, b.z),
+            p(b.x, a.y, b.z),
+            p(b.x, b.y, b.z),
+            p(a.x, b.y, b.z),
+        ];
         for (q, k) in [(top, 1.0), (front, 0.55)] {
             self.tri([q[0], q[1], q[2]], |_, _, _| c * k);
             self.tri([q[0], q[2], q[3]], |_, _, _| c * k);
@@ -130,7 +166,10 @@ impl Pic {
         if m.w < 0.1 {
             return;
         }
-        let (x, y) = ((m.x / m.w * 0.5 + 0.5) * self.w as f32, (0.5 - m.y / m.w * 0.5) * self.h as f32);
+        let (x, y) = (
+            (m.x / m.w * 0.5 + 0.5) * self.w as f32,
+            (0.5 - m.y / m.w * 0.5) * self.h as f32,
+        );
         let r = (r * eye.scale() / m.w * self.h as f32 * 0.5).max(1.2);
         for j in (y - r).max(0.0) as usize..((y + r).max(0.0) as usize + 1).min(self.h) {
             for i in (x - r).max(0.0) as usize..((x + r).max(0.0) as usize + 1).min(self.w) {
@@ -164,16 +203,50 @@ impl Pic {
     /// Digits, letters, dot and minus, 3 x 5 dots doubled.
     pub fn text(&mut self, s: &str, x: usize, y: usize) {
         const G: &[(char, u16)] = &[
-            ('0', 0o75557), ('1', 0o26227), ('2', 0o71747), ('3', 0o71717), ('4', 0o55711), ('5', 0o74717),
-            ('6', 0o74757), ('7', 0o71111), ('8', 0o75757), ('9', 0o75717), ('.', 0o00002), ('-', 0o00700),
-            ('a', 0o75755), ('b', 0o65656), ('c', 0o74447), ('d', 0o65556), ('e', 0o74747), ('f', 0o74744),
-            ('g', 0o74557), ('h', 0o55755), ('i', 0o72227), ('j', 0o11157), ('k', 0o55655), ('l', 0o44447),
-            ('m', 0o57755), ('n', 0o65555), ('o', 0o75557), ('p', 0o75744), ('q', 0o75571), ('r', 0o75655),
-            ('s', 0o74717), ('t', 0o72222), ('u', 0o55557), ('v', 0o55552), ('w', 0o55775), ('x', 0o55255),
-            ('y', 0o55722), ('z', 0o71247), ('_', 0o00007),
+            ('0', 0o75557),
+            ('1', 0o26227),
+            ('2', 0o71747),
+            ('3', 0o71717),
+            ('4', 0o55711),
+            ('5', 0o74717),
+            ('6', 0o74757),
+            ('7', 0o71111),
+            ('8', 0o75757),
+            ('9', 0o75717),
+            ('.', 0o00002),
+            ('-', 0o00700),
+            ('a', 0o75755),
+            ('b', 0o65656),
+            ('c', 0o74447),
+            ('d', 0o65556),
+            ('e', 0o74747),
+            ('f', 0o74744),
+            ('g', 0o74557),
+            ('h', 0o55755),
+            ('i', 0o72227),
+            ('j', 0o11157),
+            ('k', 0o55655),
+            ('l', 0o44447),
+            ('m', 0o57755),
+            ('n', 0o65555),
+            ('o', 0o75557),
+            ('p', 0o75744),
+            ('q', 0o75571),
+            ('r', 0o75655),
+            ('s', 0o74717),
+            ('t', 0o72222),
+            ('u', 0o55557),
+            ('v', 0o55552),
+            ('w', 0o55775),
+            ('x', 0o55255),
+            ('y', 0o55722),
+            ('z', 0o71247),
+            ('_', 0o00007),
         ];
         for (n, ch) in s.chars().enumerate() {
-            let Some((_, g)) = G.iter().find(|q| q.0 == ch) else { continue };
+            let Some((_, g)) = G.iter().find(|q| q.0 == ch) else {
+                continue;
+            };
             for r in 0..5 {
                 for c in 0..3 {
                     if g >> (3 * (4 - r) + 2 - c) & 1 == 1 {
@@ -194,8 +267,14 @@ impl Pic {
         let mut e = png::Encoder::new(f, self.w as u32, self.h as u32);
         e.set_color(png::ColorType::Rgb);
         e.set_depth(png::BitDepth::Eight);
-        let b: Vec<u8> =
-            self.rgb.iter().flat_map(|c| c.to_array().map(|v| (v.clamp(0.0, 1.0).powf(0.6) * 255.0) as u8)).collect();
+        let b: Vec<u8> = self
+            .rgb
+            .iter()
+            .flat_map(|c| {
+                c.to_array()
+                    .map(|v| (v.clamp(0.0, 1.0).powf(0.6) * 255.0) as u8)
+            })
+            .collect();
         e.write_header()?.write_image_data(&b)?;
         Ok(())
     }

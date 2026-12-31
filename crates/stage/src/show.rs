@@ -1,5 +1,5 @@
 //! The whole demo worked out in advance, so that any moment can be asked for: bones, cloth, light, hits, camera.
-use crate::body::Rig;
+use crate::body::{Rig, Shape, along};
 use crate::camera::{Eye, Lens};
 use crate::chain::{Air, Chains};
 use crate::ease::{hash, lerp, smooth};
@@ -22,7 +22,10 @@ pub struct Cast {
 impl Cast {
     /// `read` gives the bytes of `<name>.ggf`.
     pub fn load(read: impl Fn(&str) -> Vec<u8>) -> Result<Self, String> {
-        let models = NAMES.iter().map(|n| Model::parse(&read(n))).collect::<Result<Vec<_>, _>>()?;
+        let models = NAMES
+            .iter()
+            .map(|n| Model::parse(&read(n)))
+            .collect::<Result<Vec<_>, _>>()?;
         let rigs = models.iter().map(Rig::new).collect();
         Ok(Self { models, rigs })
     }
@@ -30,11 +33,51 @@ impl Cast {
     pub fn skin(&self, b: &Body, pos: &mut Vec<Vec3>, nrm: &mut Vec<Vec3>) {
         self.models[b.who].skin(&self.rigs[b.who].skin(&b.bones), pos, nrm);
     }
+    /// Gives a body another build. Everything that hangs on it goes along; cloth keeps off the slab.
+    /// Ribbons and hit places of a `Frame` stay those of the body as built.
+    pub fn reshape(&self, b: &mut Body, shape: &Shape) {
+        if *shape == Shape::default() {
+            return;
+        }
+        let (m, rig) = (&self.models[b.who], &self.rigs[b.who]);
+        let mut new = vec![];
+        rig.solve(&b.pose, shape, &mut new);
+        for c in &m.chains {
+            let par = new[m.bone(&c.parent)];
+            let mut p =
+                par.transform_point3a(rig.rest_at(c.first) - rig.rest_at(m.bone(&c.parent)));
+            let soft = c.lift > 0.0;
+            for i in 0..c.count {
+                let old = b.bones[c.first + i];
+                let u = i as f32 / (c.count - 1) as f32;
+                let k = if soft {
+                    shape.cloth * lerp(1.0, shape.strips, smooth(0.3, 0.75, u))
+                } else {
+                    1.0
+                };
+                let j = i.min(c.count - 2) + c.first;
+                let line = (rig.rest_at(j + 1) - rig.rest_at(j)).normalize_or(Vec3A::Y);
+                new[c.first + i] = Affine3A {
+                    matrix3: old.matrix3 * along(line, k, 1.0),
+                    translation: p,
+                };
+                if i + 1 < c.count {
+                    p += (b.bones[c.first + i + 1].translation - old.translation) * k;
+                    let floor = 0.03 - b.root.y;
+                    if (b.root.x + p.x * b.facing).abs() < EDGE && p.y < floor && p.y > floor - 1.5
+                    {
+                        p.y = floor;
+                    }
+                }
+            }
+        }
+        b.bones = new;
+    }
     /// Somebody standing in a pose, cloth settled: for line-ups and sheets.
     pub fn statue(&self, who: usize, pose: &Pose, root: Vec3, facing: f32, fill: f32) -> Body {
         let mut bones = vec![];
         let pose = &pose.sized(self.models[who].size);
-        self.rigs[who].solve(pose, &mut bones);
+        self.rigs[who].solve(pose, &Shape::default(), &mut bones);
         let w = world(root, facing);
         let fly = pose.rl.lock < 0.5 && pose.ll.lock < 0.5;
         let mut c = Chains::new(&self.models[who]);
@@ -59,6 +102,7 @@ impl Cast {
             gulp: 0.0,
             hurt: 0.0,
             charge: 0.0,
+            change: 0.0,
             airborne: fly,
             gone: false,
         }
@@ -78,7 +122,7 @@ pub struct Body {
     pub pose: Pose,
     /// of the origin, metres a second
     pub vel: Vec3,
-    /// 0..1, swells a little when light goes in
+    /// 0..1 and beyond: up to about 1.3 while more goes in than there is room for. Swells a little with each mote
     pub fill: f32,
     /// 1 just when a mote went in, dies away
     pub gulp: f32,
@@ -86,6 +130,8 @@ pub struct Body {
     pub hurt: f32,
     /// 0..1 while charging the smash
     pub charge: f32,
+    /// the transformation: 0 before, rises to 1 during the held pose (`Fight::change`), 1 ever after
+    pub change: f32,
     pub airborne: bool,
     /// blown up at the border: not to be drawn any more (the driver hides it)
     pub gone: bool,
@@ -175,6 +221,10 @@ pub struct Show {
     lens: Lens,
 }
 
+/// Rises at the start of a span, falls after it.
+fn bump(s: (f32, f32), t: f32) -> f32 {
+    smooth(s.0, s.0 + 0.08, t) * (1.0 - smooth(s.1, s.1 + 0.25, t))
+}
 fn world(root: Vec3, facing: f32) -> Affine3A {
     Affine3A {
         matrix3: Mat3A::from_diagonal(vec3(facing, 1.0, 1.0)),
@@ -210,7 +260,7 @@ impl Show {
                 let now = fight.tracks[f].at(t);
                 let mut root = now.root;
                 let mut bones = vec![];
-                rigs[f].solve(&now.pose, &mut bones);
+                rigs[f].solve(&now.pose, &Shape::default(), &mut bones);
                 if now.held {
                     let s: &Step = &steps[1][i];
                     let h = &s.bones[rigs[1].fist()];
@@ -224,8 +274,16 @@ impl Show {
                     let r = fight.clock.real(h.t);
                     if (h.victim == f || h.kind == Kind::Clash) && real >= r && real < r + h.stop {
                         let k = 1.0 - 0.75 * (real - r) / h.stop;
-                        let s = if (((real - r) * 30.0) as u32).is_multiple_of(2) { 1.0 } else { -1.0 };
-                        let d = if h.dir.y > 0.8 { vec3(0.35, 0.4, 0.0) } else { vec3(1.0, 0.1, 0.0) };
+                        let s = if (((real - r) * 30.0) as u32).is_multiple_of(2) {
+                            1.0
+                        } else {
+                            -1.0
+                        };
+                        let d = if h.dir.y > 0.8 {
+                            vec3(0.35, 0.4, 0.0)
+                        } else {
+                            vec3(1.0, 0.1, 0.0)
+                        };
                         root += d * (s * k * (0.03 + 0.055 * h.power));
                     }
                 }
@@ -237,7 +295,21 @@ impl Show {
                 let w = world(root, now.facing);
                 let over = root.x.abs() < EDGE;
                 let air = Air {
-                    wind: vec3a(-0.5 + 0.5 * (real * 0.9).sin(), 0.0, 0.25 * (real * 1.3).sin()),
+                    // still air at first; heat rises from the last blow on
+                    wind: vec3a(
+                        -0.5 + 0.5 * (real * 0.9).sin(),
+                        0.0,
+                        0.25 * (real * 1.3).sin(),
+                    ) + vec3a(
+                        -2.6 + 1.1 * (real * 2.3).sin(),
+                        1.9 + 0.9 * (real * 3.1).sin(),
+                        0.5,
+                    ) * smooth(fight.ko.0, fight.ko.0 + 0.6, t)
+                        + vec3a(
+                            if f == 0 { 7.0 } else { 0.0 },
+                            if f == 0 { 1.0 } else { 5.0 },
+                            0.0,
+                        ) * bump(fight.change, t),
                     floor: if over && root.y > -0.6 { 0.0 } else { -99.0 },
                     wing: now.pose.wing,
                 };
@@ -250,18 +322,34 @@ impl Show {
                 // steps make a sound
                 for k in 0..2 {
                     if now.planted[k] && !stood[f][k] && !airborne {
-                        let near = events
-                            .iter()
-                            .any(|e| e.fighter == f && (e.t - real).abs() < 0.09 && ["land", "step", "slam"].contains(&e.kind));
+                        let near = events.iter().any(|e| {
+                            e.fighter == f
+                                && (e.t - real).abs() < 0.09
+                                && ["land", "step", "slam"].contains(&e.kind)
+                        });
                         if !near {
-                            let v = steps[f].last().map_or(0.0, |s| s.root.distance(root) * RATE);
+                            let v = steps[f]
+                                .last()
+                                .map_or(0.0, |s| s.root.distance(root) * RATE);
                             let base = if f == 0 { 0.12 } else { 0.4 };
-                            events.push(Event::new(real, "step", f, (base + v * 0.035).min(1.0), root));
+                            events.push(Event::new(
+                                real,
+                                "step",
+                                f,
+                                (base + v * 0.035).min(1.0),
+                                root,
+                            ));
                         }
                     }
                     stood[f][k] = now.planted[k];
                 }
-                steps[f].push(Step { root, facing: now.facing, pose: now.pose, bones, airborne });
+                steps[f].push(Step {
+                    root,
+                    facing: now.facing,
+                    pose: now.pose,
+                    bones,
+                    airborne,
+                });
             }
         }
         events.sort_by(|a, b| a.t.total_cmp(&b.t));
@@ -274,20 +362,38 @@ impl Show {
                     let t = t0 + (t1 - t0) * i as f32 / n as f32;
                     let now = fight.tracks[f].at(t);
                     let mut b = vec![];
-                    rigs[f].solve(&now.pose, &mut b);
+                    rigs[f].solve(&now.pose, &Shape::default(), &mut b);
                     let w = world(now.root, now.facing);
                     let (p, q) = edge(&models[f], &rigs[f], &b, *c);
-                    points.push((t, w.transform_point3a(p).into(), w.transform_point3a(q).into()));
+                    points.push((
+                        t,
+                        w.transform_point3a(p).into(),
+                        w.transform_point3a(q).into(),
+                    ));
                 }
-                strokes.push(Stroke { fighter: f, thrust: *c == Cut::Thrust, points });
+                strokes.push(Stroke {
+                    fighter: f,
+                    thrust: *c == Cut::Thrust,
+                    points,
+                });
             }
         }
         let mid = |f: usize| -> Vec<Vec3> {
             let up = if f == 0 { 1.15 } else { 0.95 };
-            steps[f].iter().map(|s| s.root + vec3(0.0, up, 0.0)).collect()
+            steps[f]
+                .iter()
+                .map(|s| s.root + vec3(0.0, up, 0.0))
+                .collect()
         };
         let lens = Lens::film(&fight, &[mid(0), mid(1)]);
-        Self { fight, duration, events, steps, strokes, lens }
+        Self {
+            fight,
+            duration,
+            events,
+            steps,
+            strokes,
+            lens,
+        }
     }
 
     pub fn fill(&self, f: usize, t: f32) -> (f32, f32) {
@@ -303,7 +409,11 @@ impl Show {
                 }
             }
         }
-        (v.clamp(0.0, 1.0), gulp)
+        let mut over = 0.0f32;
+        for (a, b, d) in &self.fight.over[f] {
+            over += d * smooth(*a, *b, t);
+        }
+        (v.clamp(0.0, 1.0) + over.max(0.0), gulp)
     }
 
     /// One fighter at a time of the video, `t` may lie between steps.
@@ -330,20 +440,36 @@ impl Show {
             .map(|a| (-a * 9.0).exp())
             .fold(0.0, f32::max);
         let (c0, c1) = self.fight.charge;
-        let charge = if f == 1 && now >= c0 && now < c1 { smooth(0.0, 0.7, (now - c0) / (c1 - c0)) } else { 0.0 };
+        let charge = if f == 1 && now >= c0 && now < c1 {
+            smooth(0.0, 0.7, (now - c0) / (c1 - c0))
+        } else {
+            0.0
+        };
+        let change = if f == 1 {
+            ((now - self.fight.change.0) / (self.fight.change.1 - self.fight.change.0))
+                .clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
         let vel = (self.steps[f][j + 1].root - self.steps[f][j].root) * RATE;
         Body {
             who: f,
             root,
             facing: a.facing,
             world: world(root, a.facing),
-            bones: a.bones.iter().zip(&b.bones).map(|(p, q)| blend(p, q, k)).collect(),
+            bones: a
+                .bones
+                .iter()
+                .zip(&b.bones)
+                .map(|(p, q)| blend(p, q, k))
+                .collect(),
             pose: a.pose.mix(&b.pose, k),
             vel,
             fill,
             gulp,
             hurt,
             charge,
+            change,
             airborne: a.airborne,
             gone: f == 0 && now > self.fight.ko.0 + 0.03,
         }
@@ -359,11 +485,21 @@ impl Show {
             .iter()
             .map(|h| {
                 let r = c.real(h.t);
-                HitNow { hit: *h, age: t - r, action_age: now - h.t, frozen: t >= r && t < r + h.stop }
+                HitNow {
+                    hit: *h,
+                    age: t - r,
+                    action_age: now - h.t,
+                    frozen: t >= r && t < r + h.stop,
+                }
             })
             .filter(|h| h.age >= 0.0 && h.age < 1.6)
             .collect();
-        let motes = self.fight.motes.iter().filter_map(|m| self.mote(m, now)).collect();
+        let motes = self
+            .fight
+            .motes
+            .iter()
+            .filter_map(|m| self.mote(m, now))
+            .collect();
         let ribbons = self
             .strokes
             .iter()
@@ -374,7 +510,11 @@ impl Show {
                     .filter(|p| p.0 <= now && now - p.0 < 0.16)
                     .map(|p| (p.1, p.2, now - p.0))
                     .collect();
-                (p.len() > 1).then_some(Ribbon { fighter: s.fighter, thrust: s.thrust, points: p })
+                (p.len() > 1).then_some(Ribbon {
+                    fighter: s.fighter,
+                    thrust: s.thrust,
+                    points: p,
+                })
             })
             .collect();
         Frame {
@@ -384,9 +524,15 @@ impl Show {
             fighters: vec![self.body(0, t, s), self.body(1, t, s)],
             hits,
             motes,
-            events: self.events.iter().map(|e| (*e, t - e.t)).filter(|e| (0.0..0.8).contains(&e.1)).collect(),
+            events: self
+                .events
+                .iter()
+                .map(|e| (*e, t - e.t))
+                .filter(|e| (0.0..0.8).contains(&e.1))
+                .collect(),
             ribbons,
-            blast: Some((self.fight.ko.1, t - c.real(self.fight.ko.0))).filter(|b| b.1 >= 0.0 && b.1 < 2.0),
+            blast: Some((self.fight.ko.1, t - c.real(self.fight.ko.0)))
+                .filter(|b| b.1 >= 0.0 && b.1 < 2.0),
             eye: self.lens.at(t),
         }
     }
@@ -419,7 +565,11 @@ impl Show {
         }
         let v = (free(t + 0.01) - free(t)) * 100.0;
         let grow = smooth(0.0, 0.18, age) * (1.0 + 0.6 * (1.0 - smooth(0.1, 0.4, age)));
-        let fade = if m.taken.is_none() { 1.0 - smooth(m.life - 0.4, m.life, age) } else { 1.0 };
+        let fade = if m.taken.is_none() {
+            1.0 - smooth(m.life - 0.4, m.life, age)
+        } else {
+            1.0
+        };
         Some(MoteNow {
             id: m.id,
             pos,
@@ -455,15 +605,23 @@ impl Show {
 }
 
 pub fn on_platform(p: Vec3) -> bool {
-    PLATFORMS.iter().any(|(x, y, w)| (p.x - x).abs() < *w && (p.y - y).abs() < 0.05)
+    PLATFORMS
+        .iter()
+        .any(|(x, y, w)| (p.x - x).abs() < *w && (p.y - y).abs() < 0.05)
 }
 
 fn edge(m: &Model, r: &Rig, b: &[Affine3A], c: Cut) -> (Vec3A, Vec3A) {
     if m.name == "vane" {
         let w = &b[m.bone("weapon")];
         match c {
-            Cut::Swing => (w.transform_point3a(vec3a(0.45, 0.0, 0.0)), w.transform_point3a(vec3a(1.36, 0.0, 0.0))),
-            Cut::Thrust => (w.transform_point3a(vec3a(1.1, -0.26, 0.0)), w.transform_point3a(vec3a(1.1, 0.26, 0.0))),
+            Cut::Swing => (
+                w.transform_point3a(vec3a(0.45, 0.0, 0.0)),
+                w.transform_point3a(vec3a(1.36, 0.0, 0.0)),
+            ),
+            Cut::Thrust => (
+                w.transform_point3a(vec3a(1.1, -0.26, 0.0)),
+                w.transform_point3a(vec3a(1.1, 0.26, 0.0)),
+            ),
         }
     } else {
         let h = b[r.fist()].translation;
@@ -471,7 +629,10 @@ fn edge(m: &Model, r: &Rig, b: &[Affine3A], c: Cut) -> (Vec3A, Vec3A) {
         let d = (h - e).normalize_or(Vec3A::X);
         match c {
             Cut::Swing => (h - d * 0.1, h + d * 0.55),
-            Cut::Thrust => (h + d * 0.4 - vec3a(-d.y, d.x, 0.0) * 0.22, h + d * 0.4 + vec3a(-d.y, d.x, 0.0) * 0.22),
+            Cut::Thrust => (
+                h + d * 0.4 - vec3a(-d.y, d.x, 0.0) * 0.22,
+                h + d * 0.4 + vec3a(-d.y, d.x, 0.0) * 0.22,
+            ),
         }
     }
 }

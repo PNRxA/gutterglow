@@ -28,7 +28,10 @@ pub fn lineup(cast: &Cast, fill: f32) -> Frame {
         (2, others::imago::stance(), 1.75, -1.0),
         (3, others::fray::stance(), 4.1, -1.0),
     ];
-    let f = p.iter().map(|(w, p, x, d)| cast.statue(*w, p, vec3(*x, 0.0, 0.0), *d, fill)).collect();
+    let f = p
+        .iter()
+        .map(|(w, p, x, d)| cast.statue(*w, p, vec3(*x, 0.0, 0.0), *d, fill))
+        .collect();
     still(f, Eye::front(vec3(0.0, 1.2, 0.0), 3.9, 0.0))
 }
 

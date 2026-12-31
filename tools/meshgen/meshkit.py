@@ -218,7 +218,7 @@ class Fighter:
     def bi(self, n):
         return self.names.index(n)
 
-    def push(self, v, f, n, names, W, part, along, core, ao, uv=None, height=None, seed=0.):
+    def push(self, v, f, n, names, W, part, along, core, ao, uv=None, height=None, seed=0., rag=None):
         k = min(4, W.shape[1])
         o = np.argsort(-W, 1)[:, :k]
         w = np.take_along_axis(W, o, 1)
@@ -236,7 +236,7 @@ class Fighter:
         a['bone'].append(idx)
         a['w'].append(w)
         a['a0'].append(np.stack([np.full(c, part), h, along, core], 1))
-        a['a1'].append(np.stack([ao, np.full(c, seed)], 1))
+        a['a1'].append(np.stack([ao, np.full(c, seed), np.zeros(c), np.zeros(c) if rag is None else rag], 1))
         a['uv'].append(np.zeros((c, 2)) if uv is None else uv)
         self.tri.append(np.asarray(f) + self.n)
         self.n += c
@@ -344,60 +344,139 @@ class Fighter:
                 self.child[f'{name}{i-1}'] = n
         self.chains.append(dict(name=name, first=first, count=len(pts), parent=parent, **kw))
 
-    def ribbon(self, name, width, thick, part, side, sub=3, cross=8, tail=None, cut=None, seed=0.):
-        """Flat tube along a chain. width/thick: functions of 0..1. side: rest direction of the width."""
+    def tube(self, name, t0, t1, rows, place, part, seed=0., cross=8, rag=None):
+        """A flat closed strip along a chain from joint t0 to t1. place(u) for u in 0..1 of this strip gives
+        (side vector, half width, half thickness, offset along the side); rag(u) is how much it counts as a torn end."""
         ch = next(c for c in self.chains if c['name'] == name)
-        pts = np.array([self.pos[f'{name}{i}'] for i in range(ch['count'])])
-        n = (len(pts) - 1) * sub
-        V_, N, W, A, UV = [], [], [], [], []
+        n = ch['count']
+        pts = np.array([self.pos[f'{name}{i}'] for i in range(n)])
         ring = np.linspace(0, 2 * np.pi, cross, endpoint=False)
-        for r in range(n + 1):
-            t = r / sub
-            i = min(int(t), len(pts) - 2)
+        P, N, W, A, UV, G = [], [], [], [], [], []
+        for r in range(rows + 1):
+            u = r / rows
+            t = t0 + (t1 - t0) * u
+            i = min(int(t), n - 2)
             f = t - i
             p = pts[i] * (1 - f) + pts[i + 1] * f
-            d = unit(pts[min(i + 1, len(pts) - 1)] - pts[max(i - (f < .5), 0)])
+            d = unit(pts[min(i + 1, n - 1)] - pts[max(i - (f < .5), 0)])
+            side, a, b, off = place(u)
             s = unit(np.asarray(side, float) - d * np.dot(d, side))
             o = np.cross(d, s)
-            u = r / n
-            a, b = width(u) / 2, thick(u) / 2
             for g in ring:
-                e = 0.
-                if r == n and cut is not None:
-                    e = cut(np.cos(g))
-                V_.append(p + s * a * np.cos(g) + o * b * np.sin(g) + d * e)
+                P.append(p + s * (off + a * np.cos(g)) + o * b * np.sin(g))
                 N.append(unit(s * np.cos(g) * b + o * np.sin(g) * a))
-                w = np.zeros(len(pts))
-                # smooth between neighbouring bones: a bone rules the stretch after its joint
-                x = t - .5
-                j = int(np.floor(x))
-                q = x - j
+                w = np.zeros(n)
+                x = np.clip(t - .5, 0, n - 2)
+                k = int(np.floor(x))
+                q = x - k
                 q = q * q * (3 - 2 * q)
-                w[np.clip(j, 0, len(pts) - 2)] += 1 - q
-                w[np.clip(j + 1, 0, len(pts) - 2)] += q
+                w[k] += 1 - q
+                w[min(k + 1, n - 2)] += q
                 W.append(w)
-                A.append(u)
-                UV.append((u, .5 + .5 * np.cos(g)))
+                A.append(t / (n - 1))
+                UV.append((t / (n - 1), .5 + .5 * np.cos(g)))
+                G.append(rag(u) if rag else 0.)
         F = []
-        for r in range(n):
+        for r in range(rows):
             for c in range(cross):
                 a, b = r * cross + c, r * cross + (c + 1) % cross
                 F += [(a, b, a + cross), (b, b + cross, a + cross)]
-        base = len(V_)
-        for r, flip in ((0, 1), (n, 0)):
+        for r, flip in ((0, 1), (rows, 0)):
             q = [r * cross + c for c in range(cross)]
             for c in range(1, cross - 1):
                 F.append((q[0], q[c + 1], q[c]) if flip else (q[0], q[c], q[c + 1]))
-        v, F = np.array(V_), np.array(F)
-        m = trimesh.Trimesh(v, F, process=False)
-        if m.volume < 0:
+        v, F = np.array(P), np.array(F)
+        if trimesh.Trimesh(v, F, process=False).volume < 0:
             F = F[:, ::-1]
-        names = [f'{name}{i}' for i in range(len(pts))]
-        A = np.array(A)
-        self.push(v, F, np.array(N), names, np.array(W), part, A, np.zeros(len(v)), np.ones(len(v)), np.array(UV), seed=seed)
+        names = [f'{name}{i}' for i in range(n)]
+        self.push(v, F, np.array(N), names, np.array(W), part, np.array(A), np.zeros(len(v)), np.ones(len(v)),
+                  np.array(UV), seed=seed, rag=np.array(G))
+
+    def ribbon(self, name, width, thick, part, side, sub=3, cross=8, strips=0, start=.62, seed=0.):
+        """A strip along a whole chain; its end is torn into `strips` pointed tongues from `start` (0..1) on."""
+        n = next(c for c in self.chains if c['name'] == name)['count'] - 1
+        end = start if strips else 1.
+        self.tube(name, 0, n * end, max(2, int(round(n * sub * end))),
+                  lambda u: (side, width(u * end) / 2, thick(u * end) / 2, 0.), part, seed, cross)
+        rs = np.random.RandomState(int(abs(seed) * 100) + len(name))
+        for k in range(strips):
+            lane = (k + .5) / strips * 2 - 1
+            last = 1 - .22 * rs.uniform() * (k != strips // 2)
+            drift = rs.uniform(1.1, 1.7)
+            t0 = end - .035
+
+            def place(u, lane=lane, drift=drift, t0=t0, last=last):
+                g = t0 + (last - t0) * u
+                w = width(g) / 2
+                nick = 1 - .35 * abs(np.sin(u * 9 + lane * 5)) * u
+                return side, w / strips * 1.45 * (1.01 - u) ** .5 * nick + .003, thick(g) / 2 * (1 - .5 * u) + .001, w * lane * (1 + (drift - 1) * u)
+            self.tube(name, n * t0, n * last, max(4, int(n * sub * (last - t0))), place, part, seed + .1 * (k + 1), 6, rag=lambda u: u)
+
+    def heart(self, o, f):
+        """How far the light has to go from the heart: over the skin, 0 in the chest, 1 at the ends of arms, legs, head
+        and cloth alike; weapons go on from 1 to 1.3."""
+        from scipy.sparse import coo_matrix
+        from scipy.sparse.csgraph import dijkstra
+        from scipy.spatial import cKDTree
+        v = o['pos']
+        n = len(v)
+        c = np.asarray(self.info['heart'], float)
+        tree = cKDTree(v)
+        e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]], tree.query_pairs(.016, output_type='ndarray')])
+        w = np.linalg.norm(v[e[:, 0]] - v[e[:, 1]], axis=1) + 1e-6
+        names = np.array(self.names)[o['bone'][np.arange(n), o['w'].argmax(1)]]
+        r = np.linalg.norm(v - c, axis=1)
+        near = np.where((r < np.partition(r, 40)[40] * 1.9) & np.isin(names, ['chest', 'spine', 'neck', 'rclav', 'lclav']))[0]
+        i = np.r_[e[:, 0], np.full(len(near), n)]
+        j = np.r_[e[:, 1], near]
+        d = dijkstra(coo_matrix((np.r_[w, r[near]], (i, j)), (n + 1, n + 1)).tocsr(), directed=False, indices=n)[:n]
+        while np.isinf(d).any():        # pieces that touch nothing go on from the nearest vertex
+            out, inn = np.where(np.isinf(d))[0], np.where(~np.isinf(d))[0]
+            q, k = cKDTree(v[inn]).query(v[out])
+            a = q.argmin()
+            comp = dijkstra(coo_matrix((w, (e[:, 0], e[:, 1])), (n, n)).tocsr(), directed=False, indices=out[a])
+            m = np.isinf(d) & ~np.isinf(comp)
+            d[m] = d[inn[k[a]]] + q[a] + comp[m]
+        chains = [c['name'] for c in self.chains]
+
+        def region(b):
+            for q in sorted(chains, key=len, reverse=True):
+                if b.startswith(q) and b[len(q):].isdigit():
+                    return q
+            if b in ('neck', 'head'):
+                return 'head'
+            if b.startswith('weapon'):
+                return 'weapon'
+            if b[0] in 'rl' and b[1:] in ('thigh', 'shin', 'foot', 'toe', 'toeend'):
+                return b[0] + 'leg'
+            if b[0] in 'rl' and b[1:] != 'clav':
+                return b[0] + 'arm'
+            return 'torso'
+        reg = np.array([region(b) for b in names])
+        part = o['a0'][:, 0]
+        reg[part == WEAPON] = 'weapon'
+        ref = max(d[(reg == 'rleg') | (reg == 'lleg')])
+        h = d / ref
+        for g in set(reg) - {'torso'}:
+            m = reg == g
+            lo, hi = np.percentile(d[m], 1), d[m].max()
+            x = np.clip((d[m] - lo) / (hi - lo + 1e-9), 0, 1)
+            if g == 'weapon':
+                h[m] = 1 + .3 * np.abs(o['a0'][m, 2])
+            else:
+                s = min(lo / ref, .8)
+                h[m] = s + (1 - s) * x
+        for _ in range(4):
+            a, k = h.copy(), np.ones(n)
+            for p, q in ((0, 1), (1, 0)):
+                np.add.at(a, e[:, p], h[e[:, q]])
+                np.add.at(k, e[:, p], 1)
+            h = np.where(reg == 'weapon', h, a / k)
+        return h
 
     def save(self, path):
         o = {k: np.concatenate(v) for k, v in self.out.items()}
+        o['a1'][:, 2] = self.heart(o, np.concatenate(self.tri))
         k = self.info.setdefault('size', 1.)
         o['pos'] = o['pos'] * k
         o['a0'][:, 3] *= k
@@ -410,7 +489,7 @@ class Fighter:
         h = json.dumps(head, separators=(',', ':')).encode()
         h += b' ' * (-len(h) % 4)
         with open(path, 'wb') as fh:
-            fh.write(b'GGF1' + struct.pack('<I', len(h)) + h)
+            fh.write(b'GGF2' + struct.pack('<I', len(h)) + h)
             for k, t in (('pos', '<f4'), ('nrm', '<f4'), ('w', '<f4'), ('a0', '<f4'), ('a1', '<f4'), ('uv', '<f4'), ('bone', '<u4')):
                 fh.write(o[k].astype(t).tobytes())
             fh.write(f.tobytes())

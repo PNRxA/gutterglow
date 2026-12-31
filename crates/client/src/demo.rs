@@ -6,7 +6,9 @@ use std::thread::JoinHandle;
 
 use godot::classes::image::Format;
 use godot::classes::mesh::{ArrayType, PrimitiveType};
-use godot::classes::{ArrayMesh, Camera3D, FileAccess, INode3D, MeshInstance3D, Node3D, Os, RenderingServer};
+use godot::classes::{
+    ArrayMesh, Camera3D, FileAccess, INode3D, MeshInstance3D, Node3D, Os, RenderingServer,
+};
 use godot::obj::{EngineEnum, NewAlloc, NewGd};
 use godot::prelude::*;
 use gutterglow_stage::show::{Body, Cast, Frame, Sampling, Show};
@@ -41,7 +43,10 @@ impl Args {
         for s in Os::singleton().get_cmdline_user_args().as_slice() {
             let s = s.to_string();
             let (k, v) = s.split_once('=').unwrap_or((&s, ""));
-            let num = || v.parse::<f32>().map_err(|_| format!("{s}: a number, please"));
+            let num = || {
+                v.parse::<f32>()
+                    .map_err(|_| format!("{s}: a number, please"))
+            };
             match k {
                 "--style" => a.style = v.into(),
                 "--scene" => {
@@ -114,8 +119,14 @@ fn write(p: &Picture) -> Result<(), String> {
 impl INode3D for GutterglowDemo {
     fn ready(&mut self) {
         let rs = RenderingServer::singleton();
-        let (method, driver) = (rs.get_current_rendering_method().to_string(), rs.get_current_rendering_driver_name().to_string());
-        godot_print!("renderer: {method} {driver} {}", rs.get_video_adapter_name());
+        let (method, driver) = (
+            rs.get_current_rendering_method().to_string(),
+            rs.get_current_rendering_driver_name().to_string(),
+        );
+        godot_print!(
+            "renderer: {method} {driver} {}",
+            rs.get_video_adapter_name()
+        );
         if method != "forward_plus" || driver != "vulkan" {
             godot_error!("Gutterglow needs Forward+ on Vulkan, this is {method} on {driver}");
             self.base().get_tree().quit_ex().exit_code(4).done();
@@ -140,7 +151,11 @@ impl INode3D for GutterglowDemo {
             if next >= r.times.len() {
                 drop(r.send.take());
                 let ok = r.writer.take().is_none_or(|w| w.join().is_ok());
-                self.base().get_tree().quit_ex().exit_code(if ok { 0 } else { 5 }).done();
+                self.base()
+                    .get_tree()
+                    .quit_ex()
+                    .exit_code(if ok { 0 } else { 5 })
+                    .done();
                 return;
             }
             r.draw(r.times[next]);
@@ -159,13 +174,17 @@ impl GutterglowDemo {
     fn start(&mut self) -> Result<Run, String> {
         let args = Args::read()?;
         let mut style = by_name(&args.style).ok_or_else(|| format!("no style {}", args.style))?;
-        let cast = Cast::load(|n| FileAccess::get_file_as_bytes(&format!("res://assets/fighters/{n}.ggf")).to_vec())?;
+        let cast = Cast::load(|n| {
+            FileAccess::get_file_as_bytes(&format!("res://assets/fighters/{n}.ggf")).to_vec()
+        })?;
         let show = (args.scene == Scene::Fight).then(|| Show::new(&cast));
         let times = if args.scene != Scene::Fight {
             vec![0.0]
         } else if args.times.is_empty() {
             let to = args.to.unwrap_or(show.as_ref().map_or(0.0, |s| s.duration));
-            (0..((to - args.from) * args.fps).round() as usize).map(|i| args.from + i as f32 / args.fps).collect()
+            (0..((to - args.from) * args.fps).round() as usize)
+                .map(|i| args.from + i as f32 / args.fps)
+                .collect()
         } else {
             args.times.clone()
         };
@@ -181,10 +200,14 @@ impl GutterglowDemo {
             .iter()
             .map(|m| Fixed {
                 // Godot's front faces run the other way round
-                index: m.tris.iter().flat_map(|t| [t[0] as i32, t[2] as i32, t[1] as i32]).collect(),
+                index: m
+                    .tris
+                    .iter()
+                    .flat_map(|t| [t[0] as i32, t[2] as i32, t[1] as i32])
+                    .collect(),
                 uv: m.uv.iter().map(|u| Vector2::new(u[0], u[1])).collect(),
                 c0: m.a0.iter().flatten().copied().collect(),
-                c1: m.a1.iter().flat_map(|a| [a[0], a[1], 0.0, 0.0]).collect(),
+                c1: m.a1.iter().flatten().copied().collect(),
                 c2: m.pos.iter().flat_map(|p| [p[0], p[1], p[2], 0.0]).collect(),
             })
             .collect();
@@ -192,7 +215,8 @@ impl GutterglowDemo {
         if let Some(o) = &args.out {
             std::fs::create_dir_all(o).map_err(|e| format!("{}: {e}", o.display()))?;
             if let Some(s) = &show {
-                std::fs::write(o.join("events.json"), s.events_json()).map_err(|e| e.to_string())?;
+                std::fs::write(o.join("events.json"), s.events_json())
+                    .map_err(|e| e.to_string())?;
             }
             let (tx, rx) = sync_channel::<Picture>(4);
             send = Some(tx);
@@ -212,9 +236,29 @@ impl GutterglowDemo {
             node.set_mesh(&ArrayMesh::new_gd());
             node.set_material_override(&material);
             root.add_child(&node);
-            figures.push(Figure { who: b.who, node, material, pos: vec![], nrm: vec![], vel: vec![] });
+            figures.push(Figure {
+                who: b.who,
+                node,
+                material,
+                pos: vec![],
+                nrm: vec![],
+                vel: vec![],
+            });
         }
-        let mut r = Run { args, cast, show, style, root, camera, figures, fixed, times, n: 0, send, writer };
+        let mut r = Run {
+            args,
+            cast,
+            show,
+            style,
+            root,
+            camera,
+            figures,
+            fixed,
+            times,
+            n: 0,
+            send,
+            writer,
+        };
         let (style, mut w) = r.split();
         style.setup(&mut w);
         Ok(r)
@@ -224,10 +268,17 @@ impl GutterglowDemo {
     fn keep(&mut self, r: &Run, i: usize) {
         let vp = self.base().get_viewport();
         let img = vp.and_then(|v| v.get_texture()).and_then(|t| t.get_image());
-        let Some(mut img) = img else { panic!("no picture") };
+        let Some(mut img) = img else {
+            panic!("no picture")
+        };
         img.convert(Format::RGB8);
         let Some(out) = &r.args.out else { return };
-        let p = (out.join(format!("f{i:06}.png")), img.get_width() as u32, img.get_height() as u32, img.get_data().to_vec());
+        let p = (
+            out.join(format!("f{i:06}.png")),
+            img.get_width() as u32,
+            img.get_height() as u32,
+            img.get_data().to_vec(),
+        );
         if let Some(s) = &r.send
             && s.send(p).is_err()
         {
@@ -244,7 +295,9 @@ fn scene(a: &Args, cast: &Cast, show: Option<&Show>, t: f32, s: Sampling) -> (Fr
             if let Some(v) = a.fill {
                 f.fighters.iter_mut().for_each(|b| b.fill = v);
             }
-            let old = (0..2).map(|k| show.body(k, (t - 1.0 / 60.0).max(0.0), Sampling::default())).collect();
+            let old = (0..2)
+                .map(|k| show.body(k, (t - 1.0 / 60.0).max(0.0), Sampling::default()))
+                .collect();
             (f, old)
         }
         (Scene::Sheet, _) => (lineup::poses(cast, a.fill.unwrap_or(0.4)), vec![]),
@@ -254,7 +307,10 @@ fn scene(a: &Args, cast: &Cast, show: Option<&Show>, t: f32, s: Sampling) -> (Fr
 
 impl Run {
     fn split(&mut self) -> (&mut Box<dyn Style>, World<'_>) {
-        let size = self.root.get_viewport().map_or(Vector2::new(1280.0, 720.0), |v| v.get_visible_rect().size);
+        let size = self
+            .root
+            .get_viewport()
+            .map_or(Vector2::new(1280.0, 720.0), |v| v.get_visible_rect().size);
         (
             &mut self.style,
             World {
@@ -269,7 +325,17 @@ impl Run {
     }
 
     fn draw(&mut self, t: f32) {
-        let (f, old) = scene(&self.args, &self.cast, self.show.as_ref(), t, self.style.sampling());
+        let (mut f, old) = scene(
+            &self.args,
+            &self.cast,
+            self.show.as_ref(),
+            t,
+            self.style.sampling(),
+        );
+        for i in 0..f.fighters.len() {
+            let s = self.style.shape(&f, i);
+            self.cast.reshape(&mut f.fighters[i], &s);
+        }
         for (i, b) in f.fighters.iter().enumerate() {
             let g = &mut self.figures[i];
             g.node.set_visible(!b.gone);
@@ -279,8 +345,15 @@ impl Run {
                 // against the unheld pose now, so that poses on twos still know their speed
                 let (mut p0, mut p1, mut n) = (vec![], vec![], vec![]);
                 self.cast.skin(o, &mut p0, &mut n);
-                self.cast.skin(&s.body(i, t, Sampling::default()), &mut p1, &mut n);
-                let (a, z) = (o.world, Affine3A { translation: (f.fighters[i].root).into(), ..b.world });
+                self.cast
+                    .skin(&s.body(i, t, Sampling::default()), &mut p1, &mut n);
+                let (a, z) = (
+                    o.world,
+                    Affine3A {
+                        translation: (f.fighters[i].root).into(),
+                        ..b.world
+                    },
+                );
                 let back = b.world.inverse();
                 g.vel.extend(p0.iter().zip(&p1).map(|(p, q)| {
                     let d = z.transform_point3(*q) - a.transform_point3(*p);
@@ -303,9 +376,17 @@ impl Run {
             a.set(ArrayType::CUSTOM2.ord() as usize, &x.c2.to_variant());
             a.set(ArrayType::CUSTOM3.ord() as usize, &c3.to_variant());
             a.set(ArrayType::INDEX.ord() as usize, &x.index.to_variant());
-            let Some(mut m) = g.node.get_mesh().and_then(|m| m.try_cast::<ArrayMesh>().ok()) else { continue };
+            let Some(mut m) = g
+                .node
+                .get_mesh()
+                .and_then(|m| m.try_cast::<ArrayMesh>().ok())
+            else {
+                continue;
+            };
             m.clear_surfaces();
-            m.add_surface_from_arrays_ex(PrimitiveType::TRIANGLES, &a).flags(custom_format()).done();
+            m.add_surface_from_arrays_ex(PrimitiveType::TRIANGLES, &a)
+                .flags(custom_format())
+                .done();
             g.node.set_transform(Transform3D::new(
                 Basis::from_diagonal(b.facing, 1.0, 1.0),
                 v3(b.root),
@@ -315,7 +396,10 @@ impl Run {
         let (right, up) = e.axes();
         let back = (e.pos - e.at).normalize();
         self.camera.set_fov(e.fov);
-        self.camera.set_transform(Transform3D::new(Basis::from_cols(v3(right), v3(up), v3(back)), v3(e.pos)));
+        self.camera.set_transform(Transform3D::new(
+            Basis::from_cols(v3(right), v3(up), v3(back)),
+            v3(e.pos),
+        ));
         let (style, mut w) = self.split();
         style.frame(&mut w, &f);
     }

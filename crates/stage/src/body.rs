@@ -29,7 +29,82 @@ fn slerp(a: Mat3A, b: Mat3A, t: f32) -> Mat3A {
 }
 /// Shortest turn that brings a to b.
 pub fn arc(a: Vec3A, b: Vec3A) -> Mat3A {
-    Mat3A::from_quat(Quat::from_rotation_arc(a.normalize_or(Y).into(), b.normalize_or(Y).into()))
+    Mat3A::from_quat(Quat::from_rotation_arc(
+        a.normalize_or(Y).into(),
+        b.normalize_or(Y).into(),
+    ))
+}
+
+/// How a style bends a fighter's build, 1 = as built. Bones get longer, joints stay whole, feet stay where they stand,
+/// two hands stay on one pole. `[right, left]`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Shape {
+    pub arm: [f32; 2],
+    pub fore: [f32; 2],
+    pub hand: [f32; 2],
+    pub finger: [f32; 2],
+    pub neck: f32,
+    pub head: f32,
+    pub torso: f32,
+    pub leg: f32,
+    /// thickness of arms, legs and fingers
+    pub thin: f32,
+    /// length of scarves, cloaks, rags, and on top of that of their torn ends
+    pub cloth: f32,
+    pub strips: f32,
+    /// 1: longer arms reach further; 0: hands stay where they were and elbows bend more
+    pub reach: f32,
+    /// 1: fingers spread and hooked, whatever the hand was doing
+    pub claw: f32,
+}
+impl Default for Shape {
+    fn default() -> Self {
+        Self {
+            arm: [1.0; 2],
+            fore: [1.0; 2],
+            hand: [1.0; 2],
+            finger: [1.0; 2],
+            neck: 1.0,
+            head: 1.0,
+            torso: 1.0,
+            leg: 1.0,
+            thin: 1.0,
+            cloth: 1.0,
+            strips: 1.0,
+            reach: 1.0,
+            claw: 0.0,
+        }
+    }
+}
+impl Shape {
+    /// Part of the way from the body as built.
+    pub fn part(&self, t: f32) -> Self {
+        let d = Self::default();
+        let f = |a: f32, b: f32| a + (b - a) * t;
+        let two = |a: [f32; 2]| [f(1.0, a[0]), f(1.0, a[1])];
+        Self {
+            arm: two(self.arm),
+            fore: two(self.fore),
+            hand: two(self.hand),
+            finger: two(self.finger),
+            neck: f(d.neck, self.neck),
+            head: f(d.head, self.head),
+            torso: f(d.torso, self.torso),
+            leg: f(d.leg, self.leg),
+            thin: f(d.thin, self.thin),
+            cloth: f(d.cloth, self.cloth),
+            strips: f(d.strips, self.strips),
+            reach: f(d.reach, self.reach),
+            claw: f(d.claw, self.claw),
+        }
+    }
+}
+fn diag(x: f32, y: f32, z: f32) -> Mat3A {
+    Mat3A::from_diagonal(glam::vec3(x, y, z))
+}
+/// Stretches by s along a unit vector, by w across it.
+pub fn along(a: Vec3A, s: f32, w: f32) -> Mat3A {
+    diag(w, w, w) + Mat3A::from_cols(a * a.x, a * a.y, a * a.z) * (s - w)
 }
 
 struct ArmRig {
@@ -38,9 +113,8 @@ struct ArmRig {
     up: usize,
     fore: usize,
     hand: usize,
-    fing: usize,
-    tip: usize,
-    thumb: usize,
+    /// root and middle joint of four fingers and the thumb
+    fing: [[usize; 2]; 5],
     lu: f32,
     lf: f32,
     /// wrist to the middle of the closed fist
@@ -94,9 +168,14 @@ impl Rig {
         let rest: Vec<Vec3A> = (0..m.bones.len()).map(|i| m.rest(i)).collect();
         let arm = |c: char, s: f32| {
             let b = |n: &str| m.bone(&format!("{c}{n}"));
-            let (up, fore, hand, fing) = (b("uparm"), b("fore"), b("hand"), b("fing"));
-            let (d, e, g) =
-                (rest[fore] - rest[up], rest[hand] - rest[fore], rest[fing] - rest[hand]);
+            let (up, fore, hand) = (b("uparm"), b("fore"), b("hand"));
+            let fing =
+                ["f0", "f1", "f2", "f3", "th"].map(|f| [b(&format!("{f}a")), b(&format!("{f}b"))]);
+            let (d, e, g) = (
+                rest[fore] - rest[up],
+                rest[hand] - rest[fore],
+                (rest[fing[1][0]] + rest[fing[2][0]]) * 0.5 - rest[hand],
+            );
             ArmRig {
                 s,
                 clav: b("clav"),
@@ -104,8 +183,6 @@ impl Rig {
                 fore,
                 hand,
                 fing,
-                tip: b("tip"),
-                thumb: b("thumb"),
                 lu: d.length(),
                 lf: e.length(),
                 palm: g.length() * 0.8,
@@ -156,13 +233,17 @@ impl Rig {
     }
 
     /// `m` must hold one matrix for each bone; chain bones are left alone (see `chain.rs`).
-    pub fn solve(&self, p: &Pose, out: &mut Vec<Affine3A>) {
+    pub fn solve(&self, p: &Pose, shape: &Shape, out: &mut Vec<Affine3A>) {
         out.resize(self.rest.len(), Affine3A::IDENTITY);
         let r = &self.rest;
         let mut set = |i: usize, m: Mat3A, t: Vec3A| {
-            out[i] = Affine3A { matrix3: m, translation: t };
+            out[i] = Affine3A {
+                matrix3: m,
+                translation: t,
+            };
         };
-        let mut hips = r[self.pelvis] + vec3a(p.hx, p.hy, p.hz);
+        let long = (shape.leg - 1.0) * (self.legs[0].lt + self.legs[0].ls);
+        let mut hips = r[self.pelvis] + vec3a(p.hx, p.hy + long, p.hz);
         let rp = ry(-p.yaw) * rz(-p.lean) * rx(p.roll);
         // feet first: heels rise, then the hips sink, until both legs reach
         let mut foot = [(Mat3A::IDENTITY, Vec3A::ZERO, 0.0f32); 2];
@@ -171,7 +252,7 @@ impl Rig {
             for (k, (g, l)) in self.legs.iter().zip([&p.rl, &p.ll]).enumerate() {
                 let hip = hips + rp * (r[g.thigh] - r[self.pelvis]);
                 let ball = vec3a(l.x, l.y + g.ball, l.z * g.s);
-                let max = (g.lt + g.ls) * 0.992;
+                let max = (g.lt + g.ls) * shape.leg * 0.992;
                 let mut heel = l.heel;
                 let turn = ry(-l.yaw * g.s);
                 let mut fr = turn * rz(-heel);
@@ -203,33 +284,53 @@ impl Rig {
         let half = ry(-p.twist * 0.5) * rz(-p.bend * 0.5) * rx(p.side * 0.5);
         let rs = rp * half;
         let sp = hips + rp * (r[self.spine] - r[self.pelvis]);
-        set(self.spine, rs, sp);
+        let tall = diag(1.0, shape.torso, 1.0);
+        set(self.spine, rs * tall, sp);
         let rc = rs * half;
-        let ch = sp + rs * (r[self.chest] - r[self.spine]);
-        set(self.chest, rc, ch);
+        let ch = sp + rs * tall * (r[self.chest] - r[self.spine]);
+        set(self.chest, rc * tall, ch);
         let rh = ry(-p.face) * rz(p.look) * rx(p.tilt);
-        let nk = ch + rc * (r[self.neck] - r[self.chest]);
+        let nk = ch + rc * tall * (r[self.neck] - r[self.chest]);
         let rn = slerp(rc, rh, 0.45);
-        set(self.neck, rn, nk);
-        set(self.head, rh, nk + rn * (r[self.head] - r[self.neck]));
+        let craned = rn * diag(1.0, shape.neck, 1.0);
+        set(self.neck, craned, nk);
+        set(
+            self.head,
+            rh * shape.head,
+            nk + craned * (r[self.head] - r[self.neck]),
+        );
 
         // legs
         for (k, (g, l)) in self.legs.iter().zip([&p.rl, &p.ll]).enumerate() {
             let hip = hips + rp * (r[g.thigh] - r[self.pelvis]);
             let (fr, ankle, heel) = foot[k];
             let side = ry(-(l.yaw * g.s * 0.8 + p.yaw * 0.25)) * Z;
+            let (lt, ls) = (g.lt * shape.leg, g.ls * shape.leg);
+            let limb = diag(shape.leg, shape.thin, shape.thin);
             let (knee, ankle2, h) = {
                 let v = ankle - hip;
-                let max = (g.lt + g.ls) * 0.996;
-                let d = v.length().clamp((g.lt - g.ls).abs() + 0.05, max);
+                let max = (lt + ls) * 0.996;
+                let d = v.length().clamp((lt - ls).abs() + 0.05, max);
                 let dir = v.normalize_or(-Y);
                 let h = (side - dir * dir.dot(side)).normalize_or(Z);
-                let c = ((g.lt * g.lt + d * d - g.ls * g.ls) / (2.0 * g.lt * d)).clamp(-1.0, 1.0);
+                let c = ((lt * lt + d * d - ls * ls) / (2.0 * lt * d)).clamp(-1.0, 1.0);
                 let o = h.cross(dir);
-                (hip + (dir * c + o * (1.0 - c * c).sqrt()) * g.lt, hip + dir * d, h)
+                (
+                    hip + (dir * c + o * (1.0 - c * c).sqrt()) * lt,
+                    hip + dir * d,
+                    h,
+                )
             };
-            set(g.thigh, frame(knee - hip, h) * g.f_thigh.transpose(), hip);
-            set(g.shin, frame(ankle2 - knee, h) * g.f_shin.transpose(), knee);
+            set(
+                g.thigh,
+                frame(knee - hip, h) * limb * g.f_thigh.transpose(),
+                hip,
+            );
+            set(
+                g.shin,
+                frame(ankle2 - knee, h) * limb * g.f_shin.transpose(),
+                knee,
+            );
             set(g.foot, fr, ankle2);
             let near = (1.0 - l.y / 0.10).clamp(0.0, 1.0);
             let tr = fr * rz(heel.clamp(0.0, 62.0) * near - 12.0 * (1.0 - near));
@@ -245,52 +346,71 @@ impl Rig {
             p.wz.to_radians().sin(),
         );
         let mut pole = Vec3A::ZERO;
-        let floor = [&p.rl, &p.ll].iter().any(|l| l.lock > 0.5 || l.y.abs() < 0.02) && !(28.0..332.0).contains(&p.tum.rem_euclid(360.0));
+        let floor = [&p.rl, &p.ll]
+            .iter()
+            .any(|l| l.lock > 0.5 || l.y.abs() < 0.02)
+            && !(28.0..332.0).contains(&p.tum.rem_euclid(360.0));
         for (g, q) in self.arms.iter().zip([&p.r, &p.l]) {
             let left = g.s < 0.0;
+            let side = usize::from(left);
+            let (lu, lf) = (g.lu * shape.arm[side], g.lf * shape.fore[side]);
+            let hand = shape.hand[side];
+            let palm_len = g.palm * hand;
             let (a, z) = (q.a.to_radians(), q.z.to_radians());
             let mut dir = vec3a(a.cos() * z.cos(), a.sin() * z.cos(), z.sin() * g.s);
             let local = rc.transpose() * dir;
             let raise = (local.y + 0.25).clamp(0.0, 1.2) * 26.0 + p.shrug;
             let rk = rc * ry(g.s * local.x * 20.0) * rx(-g.s * raise);
-            let cl = ch + rc * (r[g.clav] - r[self.chest]);
+            let cl = ch + rc * tall * (r[g.clav] - r[self.chest]);
             set(g.clav, rk, cl);
             let sh = cl + rk * (r[g.up] - r[g.clav]);
-            let max = (g.lu + g.lf) * 0.996;
-            let mut v = dir * (q.ext * (g.lu + g.lf));
+            let max = (lu + lf) * 0.996;
+            let far = (g.lu + g.lf) + (lu + lf - g.lu - g.lf) * shape.reach;
+            let mut v = dir * (q.ext * far);
             let mut grip_axis = None;
             if p.ws > -5.0 {
                 if !left && self.holds() {
                     grip_axis = Some(wdir);
                 } else if left && p.hold > 0.0 {
                     let to = pole + wdir * p.hs - sh;
-                    let to = to - to.normalize_or(X) * g.palm;
+                    let to = to - to.normalize_or(X) * palm_len;
                     v = v.lerp(to, p.hold);
                     grip_axis = (p.hold > 0.5).then_some(wdir);
                 }
             }
             // fists stay out of the floor
             if floor {
-                let low = g.palm * (0.72 + 0.95 * (-v.normalize_or(dir).y).max(0.0));
+                let low = palm_len * (0.72 + 0.95 * (-v.normalize_or(dir).y).max(0.0));
                 v.y = v.y.max(low - sh.y);
             }
-            let d = v.length().clamp((g.lu - g.lf).abs() + 0.08, max);
+            let d = v.length().clamp((lu - lf).abs() + 0.08, max);
             dir = v.normalize_or(dir);
             // elbows: behind a hanging arm, under a stretched one, a little outwards
             let o = -Z.cross(dir) + Z * (0.45 * g.s) + (vec3a(-0.4, -1.0, 0.0)) * dir.z.abs();
             let o = (o - dir * dir.dot(o)).normalize_or(-Y);
             let o = about(dir, -(q.sw * g.s)) * o;
-            let c = ((g.lu * g.lu + d * d - g.lf * g.lf) / (2.0 * g.lu * d)).clamp(-1.0, 1.0);
-            let el = sh + (dir * c + o * (1.0 - c * c).sqrt()) * g.lu;
+            let c = ((lu * lu + d * d - lf * lf) / (2.0 * lu * d)).clamp(-1.0, 1.0);
+            let el = sh + (dir * c + o * (1.0 - c * c).sqrt()) * lu;
             let wr = sh + dir * d;
             let h = o.cross(dir);
             // upper arm: shortest swing from the shoulder, half the twist
             let restd = r[g.fore] - r[g.up];
             let swing = arc(rk * restd, el - sh) * rk;
             let full = frame(el - sh, h) * g.f_up.transpose();
-            set(g.up, slerp(swing, full, 0.5), sh);
+            let ud = restd.normalize();
+            set(
+                g.up,
+                slerp(swing, full, 0.5) * along(ud, shape.arm[side], shape.thin),
+                sh,
+            );
             let fd = (wr - el).normalize();
-            set(g.fore, frame(fd, h) * g.f_fore.transpose(), el);
+            set(
+                g.fore,
+                frame(fd, h)
+                    * diag(shape.fore[side], shape.thin, shape.thin)
+                    * g.f_fore.transpose(),
+                el,
+            );
             // hand
             let mut thumb = -(o - fd * fd.dot(o)).normalize_or(X);
             thumb = about(fd, q.roll * g.s) * thumb;
@@ -303,16 +423,38 @@ impl Rig {
             }
             let hd = about(thumb, q.bend * g.s) * fd;
             let hr = frame(hd, thumb) * g.f_hand.transpose();
-            set(g.hand, hr, wr);
+            set(g.hand, hr * hand, wr);
             let curl = q.grip.clamp(0.0, 1.1);
-            let f1 = about(thumb, 88.0 * curl * g.s) * hr;
-            let f2 = about(thumb, 176.0 * curl * g.s) * hr;
-            let fp = wr + hr * (r[g.fing] - r[g.hand]);
-            set(g.fing, f1, fp);
-            set(g.tip, f2, fp + f1 * (r[g.tip] - r[g.fing]));
-            let tr = about(hd, -52.0 * curl * g.s) * about(thumb, 38.0 * curl * g.s) * hr;
-            set(g.thumb, tr, wr + hr * (r[g.thumb] - r[g.hand]));
-            let palm = wr + hd * g.palm;
+            let claw = shape.claw;
+            // the fingers' own line at rest, so that they grow along it
+            let line = (r[g.hand] - r[g.fore]).normalize();
+            let grow = along(line, shape.finger[side] * hand, hand * shape.thin);
+            let back = thumb.cross(hd);
+            for (i, [root, mid]) in g.fing.iter().enumerate() {
+                let open = 1.0 - curl.min(1.0);
+                let fp = wr + hr * hand * (r[*root] - r[g.hand]);
+                let (f1, f2) = if i < 4 {
+                    let n = i as f32;
+                    // an open hand is never flat: outer fingers hang a little, all fan out
+                    let base = 88.0 * curl + open * [4.0, 0.0, 5.0, 13.0][i];
+                    let tip = 88.0 * curl + open * [10.0, 7.0, 10.0, 16.0][i];
+                    let base = base + (6.0 + 5.0 * (n - 1.0).abs() - base) * claw;
+                    let tip = tip + (46.0 + 8.0 * n - tip) * claw;
+                    let fan = (1.4 - n) * (4.0 * open + (13.0 - 4.0 * open) * claw);
+                    let spread = about(back, fan * g.s) * hr;
+                    (
+                        about(thumb, base * g.s) * spread,
+                        about(thumb, (base + tip) * g.s) * spread,
+                    )
+                } else {
+                    let c = curl + (0.15 - curl) * claw;
+                    let t = about(hd, -52.0 * c * g.s) * about(thumb, 38.0 * c * g.s) * hr;
+                    (t, about(back, -30.0 * claw * g.s) * t)
+                };
+                set(*root, f1 * grow, fp);
+                set(*mid, f2 * grow, fp + f1 * grow * (r[*mid] - r[*root]));
+            }
+            let palm = wr + hd * palm_len;
             if !left {
                 pole = palm - wdir * p.ws;
                 if floor {
@@ -362,11 +504,17 @@ impl Rig {
 
     /// Skin matrices from bones.
     pub fn skin(&self, b: &[Affine3A]) -> Vec<Affine3A> {
-        b.iter().zip(&self.rest).map(|(m, r)| *m * Affine3A::from_translation((-*r).into())).collect()
+        b.iter()
+            .zip(&self.rest)
+            .map(|(m, r)| *m * Affine3A::from_translation((-*r).into()))
+            .collect()
     }
     /// The model as it was built, every bone at rest.
     pub fn at_rest(&self) -> Vec<Affine3A> {
-        self.rest.iter().map(|r| Affine3A::from_translation((*r).into())).collect()
+        self.rest
+            .iter()
+            .map(|r| Affine3A::from_translation((*r).into()))
+            .collect()
     }
     pub fn fist(&self) -> usize {
         self.arms[0].hand

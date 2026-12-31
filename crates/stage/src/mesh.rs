@@ -53,6 +53,8 @@ struct Head {
     bones: Vec<Bone>,
     chains: Vec<ChainInfo>,
     color: [f32; 3],
+    color2: [f32; 3],
+    heart: [f32; 3],
     mark: String,
     grip: [f32; 2],
     size: f32,
@@ -65,6 +67,10 @@ pub struct Model {
     pub height: f32,
     /// its light, linear
     pub color: [f32; 3],
+    /// the light that mixes in: violet, gold, blood red, teal
+    pub color2: [f32; 3],
+    /// where the light sits, in the rest pose
+    pub heart: [f32; 3],
     pub mark: String,
     /// where the right and the left hand hold the pole
     pub grip: [f32; 2],
@@ -78,8 +84,9 @@ pub struct Model {
     pub weight: Vec<[f32; 4]>,
     /// part id, height in the body 0..1, distance along the limb 0..1, distance from the bone in metres
     pub a0: Vec<[f32; 4]>,
-    /// openness (1 = free, 0 = deep crease), a seed
-    pub a1: Vec<[f32; 2]>,
+    /// openness (1 = free, 0 = deep crease), a seed, way from the heart (0 chest, 1 every end, weapons to 1.3),
+    /// torn end (0 whole cloth, 1 tip of a strip)
+    pub a1: Vec<[f32; 4]>,
     /// ribbons: along, across; zero elsewhere
     pub uv: Vec<[f32; 2]>,
     pub tris: Vec<[u32; 3]>,
@@ -93,14 +100,14 @@ fn take<T: bytemuck::Pod>(b: &mut &[u8], n: usize) -> Vec<T> {
 
 impl Model {
     pub fn parse(b: &[u8]) -> Result<Self, String> {
-        if b.len() < 8 || &b[..4] != b"GGF1" {
+        if b.len() < 8 || &b[..4] != b"GGF2" {
             return Err("not a .ggf".into());
         }
         let n = u32::from_le_bytes([b[4], b[5], b[6], b[7]]) as usize;
         let h: Head = serde_json::from_slice(&b[8..8 + n]).map_err(|e| e.to_string())?;
         let mut r = &b[8 + n..];
         let v = h.verts;
-        if r.len() != v * (12 + 12 + 16 + 16 + 8 + 8 + 16) + h.tris * 12 {
+        if r.len() != v * (12 + 12 + 16 + 16 + 16 + 8 + 16) + h.tris * 12 {
             return Err(format!("{}: wrong length", h.name));
         }
         let (pos, nrm, weight) = (take(&mut r, v), take(&mut r, v), take(&mut r, v));
@@ -110,6 +117,8 @@ impl Model {
             name: h.name,
             height: h.height,
             color: h.color,
+            color2: h.color2,
+            heart: h.heart.map(|x| x * h.size),
             mark: h.mark,
             grip: h.grip,
             size: h.size,
@@ -146,7 +155,10 @@ impl Model {
         pos.clear();
         nrm.clear();
         for i in 0..self.pos.len() {
-            let (p, n) = (Vec3A::from_array(self.pos[i]), Vec3A::from_array(self.nrm[i]));
+            let (p, n) = (
+                Vec3A::from_array(self.pos[i]),
+                Vec3A::from_array(self.nrm[i]),
+            );
             let (mut a, mut b) = (Vec3A::ZERO, Vec3A::ZERO);
             for k in 0..4 {
                 let w = self.weight[i][k];

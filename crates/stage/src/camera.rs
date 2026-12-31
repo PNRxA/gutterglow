@@ -22,10 +22,9 @@ impl Eye {
         (right, right.cross(d))
     }
     pub fn matrix(&self, aspect: f32) -> Mat4 {
-        let up = glam::Quat::from_axis_angle(
-            (self.at - self.pos).normalize(),
-            self.roll.to_radians(),
-        ) * Vec3::Y;
+        let up =
+            glam::Quat::from_axis_angle((self.at - self.pos).normalize(), self.roll.to_radians())
+                * Vec3::Y;
         Mat4::perspective_rh(self.fov.to_radians(), aspect, 0.1, 400.0)
             * Mat4::look_at_rh(self.pos, self.at, up)
     }
@@ -38,7 +37,12 @@ impl Eye {
         let fov = 24.0f32;
         let d = h * 0.5 / (fov.to_radians() * 0.5).tan();
         let a = turn.to_radians();
-        Self { pos: at + Vec3::new(a.sin() * d, d * 0.06, a.cos() * d), at, fov, roll: 0.0 }
+        Self {
+            pos: at + Vec3::new(a.sin() * d, d * 0.06, a.cos() * d),
+            at,
+            fov,
+            roll: 0.0,
+        }
     }
 }
 
@@ -61,15 +65,19 @@ impl Lens {
             let out = |p: Vec3| crate::ease::smooth(8.5, 12.0, p.x.abs());
             let (a, b) = (a.lerp(b, out(a)), b.lerp(a, out(b)));
             let mid = (a + b) * 0.5;
-            let wide = (a.x - b.x).abs() + 5.0;
-            let tall = (a.y - b.y).abs() + 3.7;
-            let h = tall.max(wide * 9.0 / 16.0).clamp(4.4, 9.5);
+            let wide = (a.x - b.x).abs() + 3.9;
+            let tall = (a.y - b.y).abs() + 3.1;
+            let h = tall.max(wide * 9.0 / 16.0).clamp(4.0, 8.4);
             let y = (mid.y + 0.25).max(h * 0.5 - 1.15);
             let mut w = [mid.x, y, h, mid.x * -0.7, 0.0];
             let mut taken = 0.0f32;
             for s in &fight.shots {
-                let (r0, r1) = (fight.clock.real(s.t0.max(0.0)) + s.t0.min(0.0), fight.clock.real(s.t1));
-                let k = crate::ease::smooth(r0 - s.blend, r0, t) * (1.0 - crate::ease::smooth(r1, r1 + s.blend, t));
+                let (r0, r1) = (
+                    fight.clock.real(s.t0.max(0.0)) + s.t0.min(0.0),
+                    fight.clock.real(s.t1),
+                );
+                let k = crate::ease::smooth(r0 - s.blend, r0, t)
+                    * (1.0 - crate::ease::smooth(r1, r1 + s.blend, t));
                 taken = taken.max(k);
                 if k > 0.0 {
                     let p = match s.on {
@@ -88,8 +96,11 @@ impl Lens {
         let mut x = want(0).0;
         let mut v = [0.0f32; 5];
         let mut eyes = Vec::with_capacity(n);
-        let hits: Vec<(f32, crate::fight::Hit)> =
-            fight.hits.iter().map(|h| (fight.clock.real(h.t), *h)).collect();
+        let hits: Vec<(f32, crate::fight::Hit)> = fight
+            .hits
+            .iter()
+            .map(|h| (fight.clock.real(h.t), *h))
+            .collect();
         let ko = fight.clock.real(fight.ko.0);
         for i in 0..n {
             let t = i as f32 * dt;
@@ -129,7 +140,10 @@ impl Lens {
             // smooth noise at about 11 a second
             let ns = |s: f32| {
                 let q = t * 11.0 + s * 17.0;
-                let c = |k: f32| crate::ease::hash((k as i32 as u32).wrapping_add((s * 999.0) as u32)) * 2.0 - 1.0;
+                let c = |k: f32| {
+                    crate::ease::hash((k as i32 as u32).wrapping_add((s * 999.0) as u32)) * 2.0
+                        - 1.0
+                };
                 let f = q.fract();
                 c(q.floor()) + (c(q.floor() + 1.0) - c(q.floor())) * f * f * (3.0 - 2.0 * f)
             };
@@ -150,7 +164,11 @@ impl Lens {
 
     pub fn at(&self, t: f32) -> Eye {
         let x = (t * RATE).clamp(0.0, (self.eyes.len() - 2) as f32);
-        let (a, b, k) = (&self.eyes[x as usize], &self.eyes[x as usize + 1], x.fract());
+        let (a, b, k) = (
+            &self.eyes[x as usize],
+            &self.eyes[x as usize + 1],
+            x.fract(),
+        );
         Eye {
             pos: a.pos.lerp(b.pos, k),
             at: a.at.lerp(b.at, k),

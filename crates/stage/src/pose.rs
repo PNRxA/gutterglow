@@ -141,13 +141,33 @@ impl Pose {
 }
 
 pub fn arm(a: f32, z: f32, ext: f32) -> Arm {
-    Arm { a, z, ext, grip: 1.0, ..Arm::default() }
+    Arm {
+        a,
+        z,
+        ext,
+        grip: 1.0,
+        ..Arm::default()
+    }
 }
 /// A standing foot.
 pub fn on(x: f32, z: f32, heel: f32, yaw: f32) -> Leg {
-    Leg { x, y: 0.0, z, heel, yaw, lock: 1.0 }
+    Leg {
+        x,
+        y: 0.0,
+        z,
+        heel,
+        yaw,
+        lock: 1.0,
+    }
 }
 /// A foot in the air.
 pub fn up(x: f32, y: f32, z: f32, heel: f32) -> Leg {
-    Leg { x, y, z, heel, yaw: 0.0, lock: 0.0 }
+    Leg {
+        x,
+        y,
+        z,
+        heel,
+        yaw: 0.0,
+        lock: 0.0,
+    }
 }

@@ -2,6 +2,7 @@
 use godot::classes::{Camera3D, MeshInstance3D, Node3D, ShaderMaterial};
 use godot::obj::Gd;
 use gutterglow_stage::Vec3;
+pub use gutterglow_stage::body::Shape;
 use gutterglow_stage::show::{Cast, Frame, Sampling};
 
 mod plain;
@@ -47,6 +48,10 @@ pub trait Style {
     fn sampling(&self) -> Sampling {
         Sampling::default()
     }
+    /// Another build for `f.fighters[i]` at this moment: long arms, claws, trailing rags. Asked before the figures are posed.
+    fn shape(&self, _f: &Frame, _i: usize) -> Shape {
+        Shape::default()
+    }
     /// The material of a figure. Called once for each.
     fn material(&mut self, who: usize, cast: &Cast) -> Gd<ShaderMaterial>;
     /// Once, after the figures exist: environment, light, stage, layers for effects.
@@ -58,6 +63,11 @@ pub trait Style {
 pub fn by_name(n: &str) -> Option<Box<dyn Style>> {
     Some(match n {
         "plain" => Box::new(plain::Plain::default()),
+        // the same with light that spreads from the chest, and stretched while overfull
+        "plain-heart" => Box::new(plain::Plain {
+            heart: true,
+            ..Default::default()
+        }),
         _ => return None,
     })
 }

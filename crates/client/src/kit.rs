@@ -1,6 +1,8 @@
 //! Small things every style needs: vectors across, shaders, meshes made by hand.
 use godot::classes::mesh::{ArrayFormat, ArrayType, PrimitiveType};
-use godot::classes::{ArrayMesh, Material, MeshInstance3D, Node3D, ResourceLoader, Shader, ShaderMaterial};
+use godot::classes::{
+    ArrayMesh, Material, MeshInstance3D, Node3D, ResourceLoader, Shader, ShaderMaterial,
+};
 use godot::obj::{EngineBitfield, EngineEnum, NewAlloc, NewGd};
 use godot::prelude::*;
 use gutterglow_stage::Vec3;
@@ -16,8 +18,12 @@ pub fn col(c: [f32; 3]) -> Vector3 {
 /// `res://shaders/<path>.gdshader` as a material. Stops the program if it is not there.
 pub fn shader(path: &str, params: &[(&str, Variant)]) -> Gd<ShaderMaterial> {
     let path = format!("res://shaders/{path}.gdshader");
-    let s = ResourceLoader::singleton().load(&path).and_then(|r| r.try_cast::<Shader>().ok());
-    let Some(s) = s else { panic!("no shader {path}") };
+    let s = ResourceLoader::singleton()
+        .load(&path)
+        .and_then(|r| r.try_cast::<Shader>().ok());
+    let Some(s) = s else {
+        panic!("no shader {path}")
+    };
     let mut m = ShaderMaterial::new_gd();
     m.set_shader(&s);
     for (k, v) in params {
@@ -65,7 +71,11 @@ impl Tris {
     /// A box from a to b.
     pub fn block(&mut self, a: Vec3, b: Vec3, c: Color) {
         let p = |x: u8, y: u8, z: u8| {
-            Vec3::new(if x == 0 { a.x } else { b.x }, if y == 0 { a.y } else { b.y }, if z == 0 { a.z } else { b.z })
+            Vec3::new(
+                if x == 0 { a.x } else { b.x },
+                if y == 0 { a.y } else { b.y },
+                if z == 0 { a.z } else { b.z },
+            )
         };
         self.quad([p(0, 0, 1), p(1, 0, 1), p(1, 1, 1), p(0, 1, 1)], c);
         self.quad([p(1, 0, 0), p(0, 0, 0), p(0, 1, 0), p(1, 1, 0)], c);
@@ -81,11 +91,26 @@ impl Tris {
         }
         let mut a = VarArray::new();
         a.resize(ArrayType::MAX.ord() as usize, &Variant::nil());
-        a.set(ArrayType::VERTEX.ord() as usize, &PackedVector3Array::from(&self.v[..]).to_variant());
-        a.set(ArrayType::NORMAL.ord() as usize, &PackedVector3Array::from(&self.n[..]).to_variant());
-        a.set(ArrayType::COLOR.ord() as usize, &PackedColorArray::from(&self.c[..]).to_variant());
-        a.set(ArrayType::TEX_UV.ord() as usize, &PackedVector2Array::from(&self.uv[..]).to_variant());
-        a.set(ArrayType::INDEX.ord() as usize, &PackedInt32Array::from(&self.i[..]).to_variant());
+        a.set(
+            ArrayType::VERTEX.ord() as usize,
+            &PackedVector3Array::from(&self.v[..]).to_variant(),
+        );
+        a.set(
+            ArrayType::NORMAL.ord() as usize,
+            &PackedVector3Array::from(&self.n[..]).to_variant(),
+        );
+        a.set(
+            ArrayType::COLOR.ord() as usize,
+            &PackedColorArray::from(&self.c[..]).to_variant(),
+        );
+        a.set(
+            ArrayType::TEX_UV.ord() as usize,
+            &PackedVector2Array::from(&self.uv[..]).to_variant(),
+        );
+        a.set(
+            ArrayType::INDEX.ord() as usize,
+            &PackedInt32Array::from(&self.i[..]).to_variant(),
+        );
         m.add_surface_from_arrays(PrimitiveType::TRIANGLES, &a);
     }
 }
@@ -103,7 +128,11 @@ impl Layer {
         node.set_mesh(&mesh);
         node.set_material_override(&material.clone().upcast::<Material>());
         parent.add_child(&node);
-        Self { node, mesh, tris: Tris::default() }
+        Self {
+            node,
+            mesh,
+            tris: Tris::default(),
+        }
     }
     /// Sends what is in `tris` and empties it.
     pub fn flush(&mut self) {
@@ -118,7 +147,7 @@ pub struct Fixed {
     pub uv: PackedVector2Array,
     /// part, height, along, distance from the bone
     pub c0: PackedFloat32Array,
-    /// openness, seed, 0, 0
+    /// openness, seed, way from the heart, torn end
     pub c1: PackedFloat32Array,
     /// place in the rest pose (metres), 0
     pub c2: PackedFloat32Array,

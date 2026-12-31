@@ -2,6 +2,9 @@ shader_type spatial;
 render_mode unshaded, cull_back;
 
 uniform vec3 tint;
+uniform vec3 tint2;
+// 0: light rises from the feet; 1: it spreads from the chest
+uniform float by_heart = 0.0;
 uniform float fill = 0.0;
 uniform float gulp = 0.0;
 uniform float hurt = 0.0;
@@ -10,10 +13,12 @@ uniform float eye = 1.0;
 
 varying flat float part;
 varying float height;
+varying float heart;
 
 void vertex() {
 	part = CUSTOM0.x;
-	height = CUSTOM0.y;
+	heart = CUSTOM1.z;
+	height = mix(CUSTOM0.y, heart, by_heart);
 }
 
 void fragment() {
@@ -23,7 +28,8 @@ void fragment() {
 	float level = fill * 1.02;
 	float inside = 1.0 - smoothstep(level - 0.012, level + 0.004, height);
 	float line = exp(-abs(height - level) * 60.0) * step(0.02, fill);
-	c += tint * inside * (0.42 + 0.22 * up + 0.4 * gulp + 0.5 * charge);
+	vec3 hue = mix(tint, tint2, by_heart * smoothstep(0.25, 0.9, heart));
+	c += hue * inside * (0.42 + 0.22 * up + 0.4 * gulp + 0.5 * charge);
 	c += tint * line * 0.5;
 	if (part > 5.5 && part < 6.5) {
 		c = mix(tint * 0.15, tint + 0.35, eye);

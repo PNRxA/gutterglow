@@ -16,15 +16,19 @@ def sides(fn):
 
 
 def rig(spine, arm_r, arm_l, leg):
-    """spine: pelvis spine chest neck head points. arm: clav, shoulder, elbow, wrist, knuckle, mid finger, thumb (right side).
+    """spine: pelvis spine chest neck head points. arm: clav, shoulder, elbow, wrist, [knuckle and middle joint of four fingers], (root and
+    joint of the thumb) (right side).
     leg: hip knee ankle ball toe (right side)."""
     n = ['pelvis', 'spine', 'chest', 'neck', 'head']
     j = [(a, n[i - 1] if i else None, p) for i, (a, p) in enumerate(zip(n, spine))]
     for s, arm, m in (('r', arm_r, lambda p: V(*p)), ('l', arm_l, mir)):
         par = 'chest'
-        for b, p in zip(('clav', 'uparm', 'fore', 'hand', 'fing', 'tip', 'thumb'), arm):
-            j.append((s + b, s + 'hand' if b == 'thumb' else par, m(p)))
+        for b, p in zip(('clav', 'uparm', 'fore', 'hand'), arm):
+            j.append((s + b, par, m(p)))
             par = s + b
+        for i, (p, q) in enumerate(arm[4]):
+            j += [(f'{s}f{i}a', s + 'hand', m(p)), (f'{s}f{i}b', f'{s}f{i}a', m(q))]
+        j += [(s + 'tha', s + 'hand', m(arm[5][0])), (s + 'thb', s + 'tha', m(arm[5][1]))]
         par = 'pelvis'
         for b, p in zip(('thigh', 'shin', 'foot', 'toe', 'toeend'), leg):
             j.append((s + b, par, m(p)))
@@ -41,28 +45,31 @@ def arm_points(clav, sh, up, fo, s, d=(0, -.36, .93)):
     h = X - a * a[0]
     h = unit(h)
     kn = wr + a * .095 * s
-    return [clav, sh, el, wr, kn, kn + a * .05 * s, wr + a * .03 * s + h * .035 * s]
+    f = [(kn + h * (.036 - .024 * i) * s, kn + h * (.036 - .024 * i) * 1.03 * s + a * .05 * s) for i in range(4)]
+    th = wr + a * .03 * s + h * .035 * s
+    return [clav, sh, el, wr, f, (th, th + h * .045 * s + a * .035 * s)]
 
 
 def hand(J, s, z, claw=0.):
     """Flesh hand of size z, half open; the pose bends the finger bones."""
-    w, k, t, th = (J[s + b] for b in ('hand', 'fing', 'tip', 'thumb'))
+    w = J[s + 'hand']
+    k = (J[s + 'f1a'] + J[s + 'f2a']) / 2
     a = unit(k - w)
     h = unit(X - a * a[0])
     n = np.cross(h, a) if s == 'r' else np.cross(a, h)   # palm side
     R = np.stack([a, h, np.cross(a, h)], 1)
-    B, F, T, H = s + 'hand', s + 'fing', s + 'tip', s + 'thumb'
+    B = s + 'hand'
     r = [box((w + k) / 2 + a * .004 * z, V(.055, .046, .021) * z, .016 * z, B, .02 * z, R),
          ell(w + a * .035 * z + h * .03 * z + n * .012 * z, V(.03, .022, .022) * z, B, .02 * z, R),
          cone(w - a * .05 * z, w + a * .02 * z, .032 * z, .034 * z, B, .03 * z)]
     for i in range(4):
-        o = h * (.036 - .024 * i) * z
         l = (1, 1.08, 1.02, .85)[i]
-        p0, p1 = k + o, k + o * 1.03 + a * .05 * z
+        F, T = f'{s}f{i}a', f'{s}f{i}b'
+        p0, p1 = J[F], J[T]
         p2 = p1 + a * (.048 * l + claw * .05) * z + n * .006 * z
         r += [cone(p0 - a * .012 * z, p1, .0145 * z, .013 * z, F, .008 * z), cone(p1, p2, .0135 * z, (.010 - claw * .006) * z, T, .004 * z)]
-    p = th + h * .045 * z + a * .035 * z
-    r += [cone(th, p, .018 * z, .015 * z, H, .012 * z), cone(p, p + a * (.04 + claw * .03) * z + h * .004 * z, .014 * z, (.011 - claw * .006) * z, H, .008 * z)]
+    th, p = J[s + 'tha'], J[s + 'thb']
+    r += [cone(th, p, .018 * z, .015 * z, s + 'tha', .012 * z), cone(p, p + a * (.04 + claw * .03) * z + h * .004 * z, .014 * z, (.011 - claw * .006) * z, s + 'thb', .008 * z)]
     return Body([Layer(r)])
 
 
@@ -88,7 +95,7 @@ def vane():
     arm = arm_points(V(.01, 1.70, .045), V(0, 1.72, .185), .335, .325, 1.25)
     f = Fighter('vane', 2.16, rig([V(0, 1.17, 0), V(.01, 1.31, 0), V(.02, 1.47, 0), V(.01, 1.79, 0), V(.03, 1.88, 0)], arm, arm,
                                   [V(0, 1.14, .095), V(.03, .64, .11), V(-.03, .135, .12), V(.125, .035, .125), V(.25, .03, .125)]),
-                dict(color=[.05, .85, 1.], mark='chevron', grip=[.18, -.42]))
+                dict(color=[.05, .85, 1.], color2=[.42, .07, 1.], heart=[.09, 1.60, 0], mark='chevron', grip=[.18, -.42]))
     J = f.pos
     P = [ell((0, 1.17, 0), V(.10, .10, .125), 'pelvis', .05), ell((-.055, 1.13, .055), V(.085, .10, .075), 'pelvis', .04),
          ell((-.055, 1.13, -.055), V(.085, .10, .075), 'pelvis', .04),
@@ -174,9 +181,8 @@ def vane():
     f.chain('scarf', 'neck', [(-.09 - .115 * i, 1.81 - .035 * i, .035) for i in range(14)], stiff=.06, drag=2.2, gravity=.62, lift=.42, radius=.05)
     f.chain('tail', 'neck', [(-.09 - .105 * i, 1.79 - .05 * i, -.045) for i in range(9)], stiff=.06, drag=2.0, gravity=.66, lift=.42, radius=.05)
     wid = lambda u: .10 + .10 * np.sin(np.clip(u * 1.25, 0, 1) * np.pi * .75)
-    fork = lambda c: -.10 * (1 - abs(c)) + .03 * c
-    f.ribbon('scarf', wid, lambda u: .022 - .01 * u, CLOTH, Y, cut=fork, seed=.2)
-    f.ribbon('tail', lambda u: wid(u) * .8, lambda u: .02 - .01 * u, CLOTH, Y, cut=fork, seed=.7)
+    f.ribbon('scarf', wid, lambda u: .022 - .01 * u, CLOTH, Y, strips=3, start=.68, seed=.2)
+    f.ribbon('tail', lambda u: wid(u) * .8, lambda u: .02 - .01 * u, CLOTH, Y, strips=2, start=.62, seed=.7)
     return f
 
 
@@ -190,12 +196,13 @@ def brunt():
     a = unit(wr - el)
     h = unit(X - a * a[0])
     pn = np.cross(h, a)          # palm side
-    kn = wr + a * .36 - pn * .04
-    right = [V(0, 1.42, .12), sh, el, wr, kn, kn + a * .17, wr + a * .10 + h * .2]
+    kn = [wr + a * .36 + h * (.15 - .10 * i) + pn * .02 for i in range(4)]
+    right = [V(0, 1.42, .12), sh, el, wr, [(p, p + a * .175 + pn * .005) for p in kn],
+             (wr + a * .10 + h * .2, wr + a * .25 + h * .262 + pn * .06)]
     left = arm_points(V(0, 1.42, .12), V(0, 1.42, .37), .34, .33, 1.75)
     f = Fighter('brunt', 1.86, rig([V(-.02, .82, 0), V(0, .95, 0), V(.02, 1.13, 0), V(.13, 1.46, 0), V(.19, 1.47, 0)], right, left,
                                    [V(-.02, .79, .16), V(.03, .45, .19), V(-.03, .135, .20), V(.15, .055, .21), V(.29, .05, .21)]),
-                dict(color=[1., .38, .05], mark='ring', grip=[0, 0], size=1.17))
+                dict(color=[1., .38, .05], color2=[1., .80, .16], heart=[.20, 1.24, 0], mark='ring', grip=[0, 0], size=1.17))
     J = f.pos
     P = [ell((-.03, .84, 0), V(.20, .16, .24), 'pelvis', .08), ell((.06, .99, 0), V(.235, .19, .26), 'spine', .10),
          ell((.03, 1.21, 0), V(.25, .24, .33), 'chest', .10), ell((-.10, 1.36, 0), V(.21, .22, .31), 'chest', .10), ell((-.12, 1.50, 0), V(.16, .14, .20), 'chest', .08),
@@ -258,12 +265,12 @@ def brunt():
     for i in range(4):
         y = .15 - .10 * i
         g(rod(.044, .075, 8, .036, .008), .34, y, -.085)
-        g(slab((.19, .088, .10), .016), .36 + .085, y, .01, 'rfing')
-        g(rod(.03, .094, 8), .36, y - .047, .02, 'rfing', ax=h, zz=pn)
-        g(slab((.16, .08, .085), .016, .12), .36 + .17 + .075, y, .015, 'rtip')
-        g(rod(.026, .088, 8), .36 + .175, y - .044, .025, 'rtip', ax=h, zz=pn)
-    g(slab((.20, .10, .11), .018, .1), .19, .235, .05, 'rthumb', ax=a + h * .55)
-    g(slab((.12, .085, .09), .016, .15), .30, .285, .07, 'rthumb', ax=a + h * .1)
+        g(slab((.19, .088, .10), .016), .36 + .085, y, .01, f'rf{i}a')
+        g(rod(.03, .094, 8), .36, y - .047, .02, f'rf{i}a', ax=h, zz=pn)
+        g(slab((.16, .08, .085), .016, .12), .36 + .17 + .075, y, .015, f'rf{i}b')
+        g(rod(.026, .088, 8), .36 + .175, y - .044, .025, f'rf{i}b', ax=h, zz=pn)
+    g(slab((.20, .10, .11), .018, .1), .19, .235, .05, 'rtha', ax=a + h * .55)
+    g(slab((.12, .085, .09), .016, .15), .30, .285, .07, 'rthb', ax=a + h * .1)
     # exhausts run back past the elbow and flare
     for y, l in ((.10, .0), (-.02, -.08), (-.13, .03)):
         path = [at(.05, y, -.24), at(-.06, y, -.245), at(-.2, y * 1.05, -.20), at(-.38 + l, y * 1.2, -.21), at(-.52 + l, y * 1.3, -.27)]
@@ -280,7 +287,11 @@ def brunt():
         f.chain(f'cable{i}', 'rfore', [p + V(-.03 * q, -.085 * q, .01 * q) for q in range(n)], stiff=.05, drag=.5, gravity=1., lift=0., radius=.03)
         f.ribbon(f'cable{i}', lambda u: .036, lambda u: .036, GEAR, X, cross=6, sub=2)
     f.chain('rag', 'pelvis', [(-.22 - .02 * i, .86 - .10 * i, .06) for i in range(6)], stiff=.10, drag=1.4, gravity=.9, lift=.5, radius=.06)
-    f.ribbon('rag', lambda u: .26 - .07 * u, lambda u: .03 - .015 * u, CLOTH, Z + X * .6, cut=lambda c: -.07 * np.sin(c * 5), seed=.4)
+    f.ribbon('rag', lambda u: .26 - .07 * u, lambda u: .03 - .015 * u, CLOTH, Z + X * .6, strips=4, start=.45, seed=.4)
+    # what is left of a coat, on both hips
+    for i, g in enumerate((1, -1)):
+        f.chain(f'flap{i}', 'pelvis', [(-.05 - .015 * q, .86 - .095 * q, (.255 + .012 * q) * g) for q in range(7)], stiff=.10, drag=1.4, gravity=.9, lift=.4, radius=.05)
+        f.ribbon(f'flap{i}', lambda u: .27 - .04 * u, lambda u: .028 - .012 * u, CLOTH, X, strips=4, start=.40, seed=.5 + .2 * i)
     return f
 
 
@@ -290,7 +301,7 @@ def imago():
     arm = arm_points(V(0, .955, .03), V(0, .965, .115), .21, .20, 1.05)
     f = Fighter('imago', 1.42, rig([V(0, .63, 0), V(.005, .71, 0), V(.01, .80, 0), V(.01, 1.01, 0), V(.015, 1.05, 0)], arm, arm,
                                    [V(0, .61, .065), V(.025, .345, .075), V(-.02, .085, .08), V(.075, .026, .085), V(.165, .024, .085)]),
-                dict(color=[1., .08, .62], mark='eyespot', grip=[0, 0]))
+                dict(color=[1., .08, .62], color2=[.80, .005, .03], heart=[.07, .88, 0], mark='eyespot', grip=[0, 0]))
     J = f.pos
     P = [ell((-.01, .635, 0), V(.075, .075, .095), 'pelvis', .04), cone((0, .67, 0), (.01, .76, 0), .06, .058, 'spine', .04), ell((.01, .87, 0), V(.075, .115, .098), 'chest', .04),
          cone((0, .97, 0), (.01, 1.06, 0), .042, .04, 'neck', .03)]
@@ -326,7 +337,7 @@ def imago():
         f.chain('feeler' + s, 'head', pts, stiff=.55, drag=.5, gravity=.1, lift=0., radius=.0)
         teeth = lambda u: .035 + .13 * np.sin(np.pi * np.clip(u * 1.05, 0, 1)) ** .8 * (.55 + .45 * (int(round(u * 36)) % 2))
         f.ribbon('feeler' + s, teeth, lambda u: .02 - .012 * u, GEAR, X, sub=6, cross=6, seed=g * .1)
-    cloak(f, 'wing', 'chest', V(-.005, .985, 0), .085, .62, 10, 6)
+    cloak(f, 'wing', 'chest', V(-.005, .985, 0), .085, .80, 10, 8)
     # sickles
     for s, w in (('r', 'weapon'), ('l', 'weapon2')):
         f.hard(pipe([(-.13, 0, 0), (0, .004, 0), (.17, 0, 0)], [.02, .017, .018], 8), w, WEAPON, along=lambda v: np.clip(v[:, 0] / .4, 0, 1), smooth=True)
@@ -351,7 +362,8 @@ def cloak(f, name, parent, c, r, length, cols, rows):
         w = unit(V(-.62 - .25 * np.cos(a), .72 * abs(np.sin(a / 1.3)) + .18, np.sin(a) * .85))
         f.chain(f'{name}{i}_', parent, pts, stiff=.10, drag=1.7, gravity=.7, lift=.5, radius=.05, wing=list(map(float, w)), sheet=name)
     su, sv = 4, 3
-    nu, nv = (cols - 1) * su + 1, (rows - 1) * sv + 1
+    whole = rows - 3      # down to here it is one piece
+    nu, nv = (cols - 1) * su + 1, whole * sv + 1
     G = np.array([[f.pos[f'{name}{i}_{j}'] for j in range(rows)] for i in range(cols)])
     Pm, W, UV = [], [], []
     names = [f'{name}{i}_{j}' for i in range(cols) for j in range(rows)]
@@ -365,7 +377,7 @@ def cloak(f, name, parent, c, r, length, cols, rows):
             fy = y - j
             p = (G[i, j] * (1 - fx) + G[i + 1, j] * fx) * (1 - fy) + (G[i, j + 1] * (1 - fx) + G[i + 1, j + 1] * fx) * fy
             if b == nv - 1:      # ragged
-                p = p + V(0, .05 * np.sin(a * 2.6) + .055 * (a % 2) + .03 * np.sin(a * 5.1), 0)
+                p = p + V(0, .03 * np.sin(a * 2.6) + .05 * (a % 2), 0)
             w = np.zeros(cols * rows)
             for ii, q in ((i, 1 - fx), (i + 1, fx)):
                 yy = np.clip(y - .5, 0, rows - 2)
@@ -375,7 +387,7 @@ def cloak(f, name, parent, c, r, length, cols, rows):
                 w[ii * rows + min(jj + 1, rows - 2)] += q * fr
             Pm.append(p)
             W.append(w)
-            UV.append((b / (nv - 1), a / (nu - 1)))
+            UV.append((y / (rows - 1), a / (nu - 1)))
     Pm, W, UV = np.array(Pm), np.array(W), np.array(UV)
     F = []
     for a in range(nu - 1):
@@ -394,6 +406,11 @@ def cloak(f, name, parent, c, r, length, cols, rows):
     F2 = np.concatenate([F, F[:, ::-1] + N, np.c_[rim[:, 1], rim[:, 0], rim[:, 0] + N], np.c_[rim[:, 1], rim[:, 0] + N, rim[:, 1] + N]])
     v = np.concatenate([Pm + n * .007, Pm - n * .007])
     f.push(v, F2, np.concatenate([n, -n]), names, np.concatenate([W, W]), CLOTH, np.r_[UV[:, 0], UV[:, 0]], np.zeros(2 * N), np.r_[np.ones(N), np.full(N, .4)], np.concatenate([UV, UV]), seed=.5)
+    for i in range(cols):
+        near = G[min(i + 1, cols - 1), whole] - G[max(i - 1, 0), whole]
+        gap = np.linalg.norm(near) / (2 if 0 < i < cols - 1 else 1)
+        f.tube(f'{name}{i}_', whole - .55, rows - 1, 9, lambda u: (near, gap * .56 * (1.02 - u) ** .75 * (1 - .3 * abs(np.sin(u * 8 + i))) + .003, .008 * (1.1 - u), 0.),
+               CLOTH, .5 + .04 * i, 6, rag=lambda u: u)
 
 
 # --- Fray: wire, spikes and a chain -------------------------------------------------------------------------------
@@ -402,7 +419,7 @@ def fray():
     arm = arm_points(V(.05, 1.40, .04), V(.05, 1.41, .155), .32, .34, 1.3)
     f = Fighter('fray', 1.80, rig([V(-.03, .98, 0), V(-.02, 1.09, 0), V(.01, 1.21, 0), V(.08, 1.46, 0), V(.12, 1.53, 0)], arm, arm,
                                   [V(-.02, .95, .085), V(.17, .62, .10), V(-.13, .32, .105), V(.04, .045, .11), V(.18, .035, .11)]),
-                dict(color=[.68, 1., .05], mark='bolt', grip=[0, 0], digitigrade=True))
+                dict(color=[.68, 1., .05], color2=[.0, .75, .55], heart=[.09, 1.30, 0], mark='bolt', grip=[0, 0], digitigrade=True))
     J = f.pos
     P = [ell((-.03, .98, 0), V(.085, .085, .10), 'pelvis', .04), cone((-.03, 1.04, 0), (-.01, 1.16, 0), .062, .064, 'spine', .04), ell((.02, 1.29, 0), V(.105, .15, .125), 'chest', .05),
          ell((-.03, 1.36, 0), V(.08, .10, .12), 'chest', .04), cone((.05, 1.42, 0), (.12, 1.54, 0), .052, .046, 'neck', .04)]
@@ -436,10 +453,10 @@ def fray():
         d = V(np.cos(q), np.sin(q), 0)
         f.hard(place(plate([(-.05, -.042), (l * .55, -.03), (l, .0), (l * .4, .026), (-.05, .042)], .018, size=.2), V(x, y, 0), d, Z), b, GEAR)
     f.chain('tail', 'pelvis', [(-.10 - .10 * i, 1.0 - .055 * i + .0045 * i * i, 0) for i in range(12)], stiff=.34, drag=.5, gravity=.25, lift=0., radius=.03)
-    f.ribbon('tail', lambda u: .085 * (1 - u) + .018 + (.07 * max(0, 1 - abs(u - .93) * 14)), lambda u: .075 * (1 - u) + .016, BODY, Y, cut=lambda c: .09 * (1 - abs(c)))
+    f.ribbon('tail', lambda u: .085 * (1 - u) + .018 + (.07 * max(0, 1 - abs(u - .93) * 14)), lambda u: .075 * (1 - u) + .016, BODY, Y)
     for i, g in enumerate((1, -1)):
         f.chain(f'coat{i}', 'pelvis', [(-.07 - .05 * q, 1.03 - .10 * q, .065 * g) for q in range(7)], stiff=.08, drag=1.6, gravity=.7, lift=.6, radius=.06)
-        f.ribbon(f'coat{i}', lambda u: .11 + .06 * u - .1 * max(0, u - .7), lambda u: .02 - .012 * u, CLOTH, X + Z * .4 * g, cut=lambda c: .11 * c, seed=.3 + .3 * i)
+        f.ribbon(f'coat{i}', lambda u: .11 + .06 * u - .1 * max(0, u - .7), lambda u: .02 - .012 * u, CLOTH, X + Z * .4 * g, strips=3, start=.42, seed=.3 + .3 * i)
     # chain with a hook, from the right fist
     w = J['rhand'] + unit(J['rhand'] - J['rfore']) * .10
     n = 15

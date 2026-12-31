@@ -1,5 +1,5 @@
 //! The animatic: black figures with a rim, flat grey, simple marks for light and blows. For judging motion only.
-use super::{Scene, Style, World};
+use super::{Scene, Shape, Style, World};
 use crate::kit::{Layer, col, shader, v3};
 use godot::builtin::{Color, Vector3};
 use godot::classes::base_material_3d::{Flags, ShadingMode, Transparency};
@@ -13,7 +13,9 @@ use gutterglow_stage::vec3;
 
 #[derive(Default)]
 pub struct Plain {
-    glow: Option<Layer>,
+    /// fill by the way from the heart instead of by height
+    pub heart: bool,
+    pub glow: Option<Layer>,
 }
 
 fn rgb(c: [f32; 3], a: f32) -> Color {
@@ -21,8 +23,37 @@ fn rgb(c: [f32; 3], a: f32) -> Color {
 }
 
 impl Style for Plain {
+    fn shape(&self, f: &Frame, i: usize) -> Shape {
+        // only to show that it can be done
+        let k = if self.heart {
+            ((f.fighters[i].fill - 1.0) / 0.3).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        Shape {
+            arm: [1.0, 1.35],
+            fore: [1.0, 1.35],
+            finger: [1.2, 3.0],
+            neck: 1.5,
+            strips: 1.8,
+            thin: 0.85,
+            claw: 1.0,
+            ..Shape::default()
+        }
+        .part(k)
+    }
+
     fn material(&mut self, who: usize, cast: &Cast) -> Gd<ShaderMaterial> {
-        shader("plain/figure", &[("tint", col(cast.models[who].color).to_variant())])
+        let m = &cast.models[who];
+        let by_heart = if self.heart { 1.0f32 } else { 0.0 };
+        shader(
+            "plain/figure",
+            &[
+                ("tint", col(m.color).to_variant()),
+                ("tint2", col(m.color2).to_variant()),
+                ("by_heart", by_heart.to_variant()),
+            ],
+        )
     }
 
     fn setup(&mut self, w: &mut World) {
@@ -37,18 +68,32 @@ impl Style for Plain {
         let mut air = shader("plain/sky", &[]);
         air.set_render_priority(-100);
         let mut sky = Layer::new(w.root, &air);
-        sky.tris.quad([vec3(-1.0, -1.0, 0.0), vec3(1.0, -1.0, 0.0), vec3(1.0, 1.0, 0.0), vec3(-1.0, 1.0, 0.0)], Color::WHITE);
+        sky.tris.quad(
+            [
+                vec3(-1.0, -1.0, 0.0),
+                vec3(1.0, -1.0, 0.0),
+                vec3(1.0, 1.0, 0.0),
+                vec3(-1.0, 1.0, 0.0),
+            ],
+            Color::WHITE,
+        );
         sky.flush();
         sky.node.set_extra_cull_margin(16000.0);
 
         if w.scene != Scene::Sheet {
             let mut s = Layer::new(w.root, &shader("plain/stage", &[]));
             let c = Color::from_rgb(0.115, 0.118, 0.125);
-            s.tris.block(vec3(-EDGE, -1.1, -1.7), vec3(EDGE, 0.0, 1.7), c);
-            s.tris.block(vec3(-EDGE + 1.6, -2.6, -1.3), vec3(EDGE - 1.6, -1.1, 1.3), c);
+            s.tris
+                .block(vec3(-EDGE, -1.1, -1.7), vec3(EDGE, 0.0, 1.7), c);
+            s.tris.block(
+                vec3(-EDGE + 1.6, -2.6, -1.3),
+                vec3(EDGE - 1.6, -1.1, 1.3),
+                c,
+            );
             if w.scene == Scene::Fight {
                 for (x, y, h) in PLATFORMS {
-                    s.tris.block(vec3(x - h, y - 0.16, -1.1), vec3(x + h, y, 1.1), c);
+                    s.tris
+                        .block(vec3(x - h, y - 0.16, -1.1), vec3(x + h, y, 1.1), c);
                 }
             }
             s.flush();
@@ -64,7 +109,13 @@ impl Style for Plain {
 
     fn frame(&mut self, w: &mut World, f: &Frame) {
         for (g, b) in w.figures.iter_mut().zip(&f.fighters) {
-            for (k, v) in [("fill", b.fill), ("gulp", b.gulp), ("hurt", b.hurt), ("charge", b.charge), ("eye", b.pose.eye)] {
+            for (k, v) in [
+                ("fill", b.fill),
+                ("gulp", b.gulp),
+                ("hurt", b.hurt),
+                ("charge", b.charge),
+                ("eye", b.pose.eye),
+            ] {
                 g.material.set_shader_parameter(k, &v.to_variant());
             }
         }
@@ -91,12 +142,25 @@ impl Style for Plain {
                     let a = k as f32 / 24.0 * std::f32::consts::TAU;
                     right * a.cos() + up * a.sin()
                 };
-                l.tris.quad([p + d(i) * r0, p + d(i) * r1, p + d(i + 1) * r1, p + d(i + 1) * r0], c);
+                l.tris.quad(
+                    [
+                        p + d(i) * r0,
+                        p + d(i) * r1,
+                        p + d(i + 1) * r1,
+                        p + d(i + 1) * r0,
+                    ],
+                    c,
+                );
             }
         };
         for m in &f.motes {
             ring(m.pos, 0.0, m.size, Color::from_rgb(1.0, 0.98, 0.85));
-            ring(m.pos, m.size, m.size * 1.8, Color::from_rgba(1.0, 0.95, 0.7, 0.25));
+            ring(
+                m.pos,
+                m.size,
+                m.size * 1.8,
+                Color::from_rgba(1.0, 0.95, 0.7, 0.25),
+            );
         }
         for h in &f.hits {
             let (p, a) = (h.hit.power, h.age);
@@ -107,7 +171,12 @@ impl Style for Plain {
             if a < 0.4 {
                 let k = 1.0 - a / 0.4;
                 let r = (0.3 + 2.6 * p) * (1.0 - k * k * k);
-                ring(at, r, r + 0.10 * k + 0.01, Color::from_rgba(1.0, 1.0, 1.0, 0.7 * k));
+                ring(
+                    at,
+                    r,
+                    r + 0.10 * k + 0.01,
+                    Color::from_rgba(1.0, 1.0, 1.0, 0.7 * k),
+                );
             }
         }
         if let Some((p, a)) = f.blast {
@@ -116,7 +185,8 @@ impl Style for Plain {
             ring(p, 0.0, r * k, rgb(w.cast.models[0].color, 0.9 * k));
             ring(p, r, r + 0.8 * k, Color::from_rgba(1.0, 1.0, 1.0, k));
         }
-        l.node.set_position(Vector3::ZERO + v3(gutterglow_stage::Vec3::ZERO));
+        l.node
+            .set_position(Vector3::ZERO + v3(gutterglow_stage::Vec3::ZERO));
         l.flush();
     }
 }

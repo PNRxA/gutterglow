@@ -26,7 +26,11 @@ pub enum Go {
     /// to x (and y) by a time
     To(f32, f32, Ease),
     /// thrown: velocity, gravity, drag
-    Arc { v: Vec3, g: f32, drag: f32 },
+    Arc {
+        v: Vec3,
+        g: f32,
+        drag: f32,
+    },
     /// from standing to a speed along x, metres a second, within some seconds
     Dash(f32, f32),
     /// in the other one's fist
@@ -78,7 +82,11 @@ impl Track {
     pub fn new(x: f32, facing: f32, size: f32) -> Self {
         Self {
             size,
-            segs: vec![Seg { t: -10.0, p: vec3(x, 0.0, 0.0), go: Go::Stay }],
+            segs: vec![Seg {
+                t: -10.0,
+                p: vec3(x, 0.0, 0.0),
+                go: Go::Stay,
+            }],
             faces: vec![(-10.0, facing, 0.01)],
             ..Self::default()
         }
@@ -90,11 +98,19 @@ impl Track {
         if let Some(k) = self.keys.last() {
             assert!(t > k.t, "key at {t} after one at {}", k.t);
         }
-        self.keys.push(Key { t, src: Src::Pose(p), ease });
+        self.keys.push(Key {
+            t,
+            src: Src::Pose(p),
+            ease,
+        });
         self
     }
     pub fn cycle(&mut self, t: f32, c: Cycle, stride: f32, ease: Ease) -> &mut Self {
-        self.keys.push(Key { t, src: Src::Cycle(c, stride * self.size), ease });
+        self.keys.push(Key {
+            t,
+            src: Src::Cycle(c, stride * self.size),
+            ease,
+        });
         self
     }
     /// Keeps drifting the way the last key came, by a share of it: nobody ever freezes.
@@ -115,7 +131,11 @@ impl Track {
             n.l.a = q.l.a + (n.l.a - q.l.a).clamp(-7.0, 7.0);
             n.r.ext = n.r.ext.min(1.0);
             n.l.ext = n.l.ext.min(1.0);
-            self.keys.push(Key { t, src: Src::Pose(n), ease: Ease::Out });
+            self.keys.push(Key {
+                t,
+                src: Src::Pose(n),
+                ease: Ease::Out,
+            });
         }
         self
     }
@@ -152,7 +172,9 @@ impl Track {
     }
 
     pub fn root(&self, t: f32) -> Vec3 {
-        let Some(i) = self.segs.iter().rposition(|s| s.t <= t) else { return self.segs[0].p };
+        let Some(i) = self.segs.iter().rposition(|s| s.t <= t) else {
+            return self.segs[0].p;
+        };
         let s = &self.segs[i];
         let d = t - s.t;
         match s.go {
@@ -162,7 +184,11 @@ impl Track {
                 vec3(lerp(s.p.x, x, k), s.p.y, s.p.z)
             }
             Go::Dash(v, up) => {
-                let way = if d < up { d * d / (2.0 * up) } else { d - up * 0.5 };
+                let way = if d < up {
+                    d * d / (2.0 * up)
+                } else {
+                    d - up * 0.5
+                };
                 s.p + vec3(v * way, 0.0, 0.0)
             }
             Go::Arc { v, g, drag } => {
@@ -184,10 +210,18 @@ impl Track {
         q
     }
     fn held(&self, t: f32) -> bool {
-        self.segs.iter().rev().find(|s| s.t <= t).is_some_and(|s| matches!(s.go, Go::Held))
+        self.segs
+            .iter()
+            .rev()
+            .find(|s| s.t <= t)
+            .is_some_and(|s| matches!(s.go, Go::Held))
     }
     pub fn facing(&self, t: f32) -> f32 {
-        self.faces.iter().rev().find(|f| f.0 <= t).map_or(1.0, |f| f.1)
+        self.faces
+            .iter()
+            .rev()
+            .find(|f| f.0 <= t)
+            .map_or(1.0, |f| f.1)
     }
     fn turn(&self, t: f32) -> f32 {
         let mut a: f32 = 0.0;
@@ -236,7 +270,8 @@ impl Track {
                 let j = (x as usize).min(self.way.len() - 2);
                 let w = lerp(self.way[j], self.way[j + 1], (x - j as f32).min(1.0));
                 let v = (self.way[j + 1] - self.way[j]) * 120.0;
-                let mut p = c((w / stride).rem_euclid(1.0), (v / 7.0).clamp(0.6, 1.1)).sized(self.size);
+                let mut p =
+                    c((w / stride).rem_euclid(1.0), (v / 7.0).clamp(0.6, 1.1)).sized(self.size);
                 p.wa += 360.0 * (self.wrap_at(i) / 360.0).round();
                 p.tum = self.tum_at(i);
                 p
@@ -269,7 +304,12 @@ impl Track {
         let local = |w: Vec3, l: Leg, side: f32| -> Leg {
             let d = w - root;
             let d = glam::Quat::from_rotation_y(turn.to_radians()) * vec3(d.x * facing, d.y, d.z);
-            Leg { x: d.x, y: d.y + l.y, z: d.z * side, ..l }
+            Leg {
+                x: d.x,
+                y: d.y + l.y,
+                z: d.z * side,
+                ..l
+            }
         };
         let i = self.keys.iter().rposition(|k| k.t <= t).unwrap_or(0);
         let mut planted = [false; 2];
@@ -292,8 +332,16 @@ impl Track {
                 let i0 = i.saturating_sub(1);
                 let i3 = (i + 2).min(self.keys.len() - 1);
                 // stops at ends that are not passed through
-                let q0 = if a.ease == Ease::Thru { (self.value(i0, t), self.keys[i0].t) } else { (va, a.t - 0.1) };
-                let q3 = if b.ease == Ease::Thru { (self.value(i3, t), self.keys[i3].t) } else { (vb, b.t + 0.1) };
+                let q0 = if a.ease == Ease::Thru {
+                    (self.value(i0, t), self.keys[i0].t)
+                } else {
+                    (va, a.t - 0.1)
+                };
+                let q3 = if b.ease == Ease::Thru {
+                    (self.value(i3, t), self.keys[i3].t)
+                } else {
+                    (vb, b.t + 0.1)
+                };
                 p = Pose::curve([&q0.0, &va, &vb, &q3.0], [q0.1, a.t, b.t, q3.1], t);
             } else {
                 p = va.mix(&vb, e);
@@ -317,7 +365,12 @@ impl Track {
                     let q = local(w, l, side);
                     // lets go bit by bit when the body is too far away
                     let far = smooth(0.45, 1.0, (q.x - l.x).hypot(q.y - l.y));
-                    Leg { x: lerp(q.x, l.x, far), y: lerp(q.y, l.y, far), z: lerp(q.z, l.z, far), ..q }
+                    Leg {
+                        x: lerp(q.x, l.x, far),
+                        y: lerp(q.y, l.y, far),
+                        z: lerp(q.z, l.z, far),
+                        ..q
+                    }
                 };
                 let l = match (self.feet[i][k], self.feet[i + 1][k]) {
                     (Some(wa), Some(wb)) => {
@@ -365,6 +418,12 @@ impl Track {
         p.r.ext = p.r.ext.clamp(0.3, 1.0);
         p.l.ext = p.l.ext.clamp(0.3, 1.0);
         let p = p.breathe(t, 0.55);
-        Now { pose: p, root, facing, held: self.held(t), planted }
+        Now {
+            pose: p,
+            root,
+            facing,
+            held: self.held(t),
+            planted,
+        }
     }
 }

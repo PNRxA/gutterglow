@@ -49,8 +49,9 @@ impl Chains {
             .chains
             .iter()
             .map(|c| {
-                let seg: Vec<Vec3A> =
-                    (1..c.count).map(|i| rest[c.first + i] - rest[c.first + i - 1]).collect();
+                let seg: Vec<Vec3A> = (1..c.count)
+                    .map(|i| rest[c.first + i] - rest[c.first + i - 1])
+                    .collect();
                 Chain {
                     first: c.first,
                     count: c.count,
@@ -86,7 +87,13 @@ impl Chains {
             (b("spine"), Vec3A::ZERO, w * 0.7),
             (b("pelvis"), Vec3A::ZERO, w * 0.72),
         ];
-        Self { all, rest, solid, ready: false, t: 0.0 }
+        Self {
+            all,
+            rest,
+            solid,
+            ready: false,
+            t: 0.0,
+        }
     }
 
     /// Forget all movement; the next step starts hanging.
@@ -104,7 +111,11 @@ impl Chains {
             .map(|(b, o, r)| (world.transform_point3a(bones[*b].transform_point3a(*o)), *r))
             .collect();
         let sub = if self.ready { 2 } else { 240 };
-        let h = if self.ready { dt / sub as f32 } else { 1.0 / 240.0 };
+        let h = if self.ready {
+            dt / sub as f32
+        } else {
+            1.0 / 240.0
+        };
         for c in &mut self.all {
             let par = *world * bones[c.parent];
             c.p[0] = par.transform_point3a(rest[c.first] - rest[c.parent]);
@@ -142,7 +153,8 @@ impl Chains {
                     let mut k = c.stiff;
                     if let Some(w) = c.wing {
                         let curl = (i - 1) as f32 / c.count as f32;
-                        let to = (w - Vec3A::Y * (curl * curl * 0.9)).normalize() * c.len[i - 1] * 1.12;
+                        let to =
+                            (w - Vec3A::Y * (curl * curl * 0.9)).normalize() * c.len[i - 1] * 1.12;
                         seg = seg.lerp(to, wing);
                         k = k.max(wing * 0.55);
                     }
@@ -218,7 +230,10 @@ impl Chains {
                         r = Mat3A::from_axis_angle(d.normalize_or(Vec3A::Y).into(), a) * r;
                     }
                 }
-                bones[c.first + i] = Affine3A { matrix3: r, translation: p };
+                bones[c.first + i] = Affine3A {
+                    matrix3: r,
+                    translation: p,
+                };
             }
         }
     }

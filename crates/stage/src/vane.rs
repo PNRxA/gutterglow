@@ -12,8 +12,14 @@ pub fn stance() -> Pose {
         twist: 12.0,
         look: -2.0,
         face: 14.0,
-        r: Arm { sw: 20.0, ..arm(-122.0, 14.0, 0.80) },
-        l: Arm { sw: 10.0, ..arm(-30.0, 0.0, 0.7) },
+        r: Arm {
+            sw: 20.0,
+            ..arm(-122.0, 14.0, 0.80)
+        },
+        l: Arm {
+            sw: 10.0,
+            ..arm(-30.0, 0.0, 0.7)
+        },
         rl: on(-0.36, 0.13, 22.0, 45.0),
         ll: on(0.30, 0.10, 0.0, 5.0),
         wa: 32.0,
@@ -36,8 +42,15 @@ pub fn poise() -> Pose {
         side: -4.0,
         look: 6.0,
         face: 12.0,
-        r: Arm { sw: 40.0, ..arm(-150.0, 10.0, 0.86) },
-        l: Arm { sw: 55.0, bend: 30.0, ..arm(-72.0, 14.0, 0.66) },
+        r: Arm {
+            sw: 40.0,
+            ..arm(-150.0, 10.0, 0.86)
+        },
+        l: Arm {
+            sw: 55.0,
+            bend: 30.0,
+            ..arm(-72.0, 14.0, 0.66)
+        },
         rl: on(-0.16, 0.10, 0.0, 40.0),
         ll: on(0.16, 0.06, 26.0, 0.0),
         wa: 72.0,
@@ -53,11 +66,22 @@ pub fn twirl(front: bool) -> Pose {
         lean: -4.0,
         yaw: if front { 50.0 } else { 20.0 },
         twist: if front { -20.0 } else { 34.0 },
-        r: Arm { sw: 10.0, ..if front { arm(4.0, 12.0, 0.92) } else { arm(-160.0, 30.0, 0.85) } },
+        r: Arm {
+            sw: 10.0,
+            ..if front {
+                arm(4.0, 12.0, 0.92)
+            } else {
+                arm(-160.0, 30.0, 0.85)
+            }
+        },
         l: Arm {
             grip: 0.3,
             sw: 20.0,
-            ..if front { arm(-140.0, 26.0, 0.8) } else { arm(-20.0, 10.0, 0.8) }
+            ..if front {
+                arm(-140.0, 26.0, 0.8)
+            } else {
+                arm(-20.0, 10.0, 0.8)
+            }
         },
         rl: on(-0.26, 0.12, 12.0, 45.0),
         ll: on(0.26, 0.08, 0.0, 5.0),
@@ -98,7 +122,14 @@ pub fn run(ph: f32, k: f32) -> Pose {
                 + 0.13 * smooth(0.5, 0.75, u) * (1.0 - smooth(0.85, 1.0, u));
             let heel = 58.0 + 45.0 * smooth(0.0, 0.3, u) - 118.0 * smooth(0.4, 0.92, u)
                 + 15.0 * smooth(0.92, 1.0, u);
-            Leg { x, y, z: 0.05, heel, yaw: 2.0, lock: 0.0 }
+            Leg {
+                x,
+                y,
+                z: 0.05,
+                heel,
+                yaw: 2.0,
+                lock: 0.0,
+            }
         }
     };
     Pose {
@@ -111,8 +142,14 @@ pub fn run(ph: f32, k: f32) -> Pose {
         look: -4.0,
         face: 6.0,
         // the pole trails behind in the right hand, the left arm pumps
-        r: Arm { sw: 8.0, ..arm(-150.0 + 10.0 * s(0.2), 10.0, 0.90) },
-        l: Arm { sw: 0.0, ..arm(-88.0 + 62.0 * s(0.23), 6.0, 0.62) },
+        r: Arm {
+            sw: 8.0,
+            ..arm(-150.0 + 10.0 * s(0.2), 10.0, 0.90)
+        },
+        l: Arm {
+            sw: 0.0,
+            ..arm(-88.0 + 62.0 * s(0.23), 6.0, 0.62)
+        },
         rl: leg(0.0),
         ll: leg(0.5),
         wa: 194.0 + 5.0 * s(0.3),
@@ -133,9 +170,18 @@ pub fn skid() -> Pose {
         twist: -14.0,
         look: -4.0,
         r: arm(-168.0, 14.0, 0.95),
-        l: Arm { grip: 0.2, ..arm(16.0, 20.0, 0.92) },
-        rl: Leg { lock: 0.0, ..on(-0.42, 0.12, 30.0, 40.0) },
-        ll: Leg { lock: 0.0, ..on(0.62, 0.08, -14.0, 0.0) },
+        l: Arm {
+            grip: 0.2,
+            ..arm(16.0, 20.0, 0.92)
+        },
+        rl: Leg {
+            lock: 0.0,
+            ..on(-0.42, 0.12, 30.0, 40.0)
+        },
+        ll: Leg {
+            lock: 0.0,
+            ..on(0.62, 0.08, -14.0, 0.0)
+        },
         wa: 160.0,
         ws: 0.0,
         hold: 0.0,
@@ -169,7 +215,10 @@ pub fn rise() -> Pose {
         twist: 26.0,
         look: 30.0,
         r: arm(-128.0, 14.0, 0.95),
-        l: Arm { grip: 0.3, ..arm(74.0, 8.0, 0.95) },
+        l: Arm {
+            grip: 0.3,
+            ..arm(74.0, 8.0, 0.95)
+        },
         rl: up(-0.28, -0.04, 0.08, 78.0),
         ll: up(0.34, 0.46, 0.08, 40.0),
         wa: 236.0,
@@ -187,7 +236,10 @@ pub fn apex() -> Pose {
         bend: 14.0,
         look: -8.0,
         r: arm(160.0, 24.0, 0.92),
-        l: Arm { grip: 0.2, ..arm(20.0, 30.0, 0.88) },
+        l: Arm {
+            grip: 0.2,
+            ..arm(20.0, 30.0, 0.88)
+        },
         rl: up(-0.30, 0.42, 0.10, 74.0),
         ll: up(0.26, 0.50, 0.08, 38.0),
         wa: 172.0,
@@ -203,7 +255,10 @@ pub fn fall() -> Pose {
         bend: 12.0,
         look: -24.0,
         r: arm(142.0, 20.0, 0.95),
-        l: Arm { grip: 0.2, ..arm(52.0, 26.0, 0.92) },
+        l: Arm {
+            grip: 0.2,
+            ..arm(52.0, 26.0, 0.92)
+        },
         rl: up(-0.20, 0.10, 0.10, 52.0),
         ll: up(0.24, 0.14, 0.08, 24.0),
         wa: 150.0,
@@ -220,7 +275,10 @@ pub fn land() -> Pose {
         bend: 30.0,
         look: 8.0,
         r: arm(-172.0, 22.0, 0.95),
-        l: Arm { grip: 0.0, ..arm(-78.0, 12.0, 0.98) },
+        l: Arm {
+            grip: 0.0,
+            ..arm(-78.0, 12.0, 0.98)
+        },
         rl: on(-0.42, 0.14, 34.0, 30.0),
         ll: on(0.30, 0.10, 0.0, 5.0),
         wa: 188.0,
@@ -240,7 +298,10 @@ pub fn poke_wind() -> Pose {
         twist: 24.0,
         bend: 4.0,
         look: 0.0,
-        r: Arm { sw: 50.0, ..arm(-172.0, 14.0, 0.85) },
+        r: Arm {
+            sw: 50.0,
+            ..arm(-172.0, 14.0, 0.85)
+        },
         rl: on(-0.44, 0.13, 6.0, 45.0),
         ll: on(0.26, 0.08, 14.0, 0.0),
         wa: 3.0,
@@ -257,8 +318,14 @@ pub fn poke_mid() -> Pose {
         lean: 14.0,
         yaw: 24.0,
         twist: -4.0,
-        r: Arm { sw: 40.0, ..arm(-85.0, 10.0, 0.40) },
-        l: Arm { grip: 0.6, ..arm(-60.0, 6.0, 0.6) },
+        r: Arm {
+            sw: 40.0,
+            ..arm(-85.0, 10.0, 0.40)
+        },
+        l: Arm {
+            grip: 0.6,
+            ..arm(-60.0, 6.0, 0.6)
+        },
         rl: on(-0.55, 0.12, 40.0, 30.0),
         ll: on(0.78, 0.08, -8.0, 0.0),
         wa: 2.0,
@@ -278,8 +345,15 @@ pub fn poke_hit() -> Pose {
         bend: 8.0,
         look: 2.0,
         face: 0.0,
-        r: Arm { sw: 0.0, ..arm(2.0, 0.0, 0.99) },
-        l: Arm { grip: 0.1, sw: 10.0, ..arm(-168.0, 14.0, 0.98) },
+        r: Arm {
+            sw: 0.0,
+            ..arm(2.0, 0.0, 0.99)
+        },
+        l: Arm {
+            grip: 0.1,
+            sw: 10.0,
+            ..arm(-168.0, 14.0, 0.98)
+        },
         rl: on(-0.55, 0.12, 52.0, 25.0),
         ll: on(0.78, 0.08, 0.0, 0.0),
         wa: 1.0,
@@ -318,8 +392,14 @@ pub fn launch_wind() -> Pose {
         bend: 16.0,
         look: 14.0,
         face: -4.0,
-        r: Arm { sw: 10.0, ..arm(-152.0, 10.0, 0.95) },
-        l: Arm { sw: 0.0, ..arm(-100.0, 0.0, 0.8) },
+        r: Arm {
+            sw: 10.0,
+            ..arm(-152.0, 10.0, 0.95)
+        },
+        l: Arm {
+            sw: 0.0,
+            ..arm(-100.0, 0.0, 0.8)
+        },
         rl: on(-0.50, 0.14, 28.0, 45.0),
         ll: on(0.38, 0.08, 0.0, 0.0),
         wa: -168.0,
@@ -373,7 +453,10 @@ pub fn launch_hit() -> Pose {
         bend: -22.0,
         look: 48.0,
         face: 10.0,
-        r: Arm { sw: 20.0, ..arm(68.0, 6.0, 0.99) },
+        r: Arm {
+            sw: 20.0,
+            ..arm(68.0, 6.0, 0.99)
+        },
         rl: on(-0.14, 0.12, 56.0, 10.0),
         ll: on(0.34, 0.08, 34.0, 0.0),
         wa: 74.0,
@@ -391,7 +474,10 @@ pub fn launch_over() -> Pose {
         twist: -40.0,
         bend: -20.0,
         look: 50.0,
-        r: Arm { sw: 20.0, ..arm(104.0, 10.0, 0.95) },
+        r: Arm {
+            sw: 20.0,
+            ..arm(104.0, 10.0, 0.95)
+        },
         wa: 128.0,
         ..launch_hit()
     }
@@ -407,7 +493,10 @@ pub fn air1_wind() -> Pose {
         bend: 8.0,
         look: 14.0,
         face: 0.0,
-        r: Arm { sw: 20.0, ..arm(-190.0, 16.0, 0.9) },
+        r: Arm {
+            sw: 20.0,
+            ..arm(-190.0, 16.0, 0.9)
+        },
         l: arm(-170.0, -10.0, 0.6),
         rl: up(-0.40, 0.30, 0.10, 70.0),
         ll: up(0.26, 0.46, 0.08, 30.0),
@@ -428,7 +517,10 @@ pub fn air1_hit() -> Pose {
         look: 16.0,
         face: 4.0,
         r: arm(12.0, 4.0, 0.99),
-        l: Arm { grip: 0.2, ..arm(-184.0, 24.0, 0.95) },
+        l: Arm {
+            grip: 0.2,
+            ..arm(-184.0, 24.0, 0.95)
+        },
         rl: up(-0.56, 0.42, 0.10, 84.0),
         ll: up(0.16, 0.40, 0.08, 60.0),
         wa: 14.0,
@@ -485,7 +577,10 @@ pub fn air3_wind() -> Pose {
         twist: 14.0,
         bend: -40.0,
         look: -4.0,
-        r: Arm { sw: 10.0, ..arm(138.0, 6.0, 0.92) },
+        r: Arm {
+            sw: 10.0,
+            ..arm(138.0, 6.0, 0.92)
+        },
         rl: up(-0.40, 0.44, 0.10, 88.0),
         ll: up(-0.14, 0.62, 0.08, 80.0),
         wa: 196.0,
@@ -537,7 +632,10 @@ pub fn dive() -> Pose {
         look: -20.0,
         face: 0.0,
         r: arm(-34.0, 4.0, 0.97),
-        l: Arm { grip: 0.2, ..arm(150.0, 24.0, 0.95) },
+        l: Arm {
+            grip: 0.2,
+            ..arm(150.0, 24.0, 0.95)
+        },
         rl: up(-0.78, 0.60, 0.10, 104.0),
         ll: up(-0.16, 0.62, 0.08, 84.0),
         wa: -36.0,
@@ -557,8 +655,14 @@ pub fn hurt() -> Pose {
         twist: -20.0,
         bend: 58.0,
         look: -46.0,
-        r: Arm { grip: 0.6, ..arm(4.0, 24.0, 0.94) },
-        l: Arm { grip: 0.0, ..arm(-10.0, 18.0, 0.98) },
+        r: Arm {
+            grip: 0.6,
+            ..arm(4.0, 24.0, 0.94)
+        },
+        l: Arm {
+            grip: 0.0,
+            ..arm(-10.0, 18.0, 0.98)
+        },
         rl: up(0.10, 0.12, 0.12, 20.0),
         ll: up(0.46, 0.20, 0.08, 6.0),
         wa: 62.0,
@@ -577,8 +681,14 @@ pub fn flung() -> Pose {
         twist: 10.0,
         bend: -46.0,
         look: 58.0,
-        r: Arm { grip: 0.7, ..arm(62.0, 36.0, 0.95) },
-        l: Arm { grip: 0.0, ..arm(20.0, 40.0, 0.98) },
+        r: Arm {
+            grip: 0.7,
+            ..arm(62.0, 36.0, 0.95)
+        },
+        l: Arm {
+            grip: 0.0,
+            ..arm(20.0, 40.0, 0.98)
+        },
         rl: up(0.30, 0.10, 0.16, 58.0),
         ll: up(0.62, 0.44, 0.14, 30.0),
         wa: 30.0,
@@ -597,8 +707,14 @@ pub fn caught() -> Pose {
         twist: 0.0,
         bend: -30.0,
         look: 30.0,
-        r: Arm { grip: 0.7, ..arm(-20.0, 30.0, 0.85) },
-        l: Arm { grip: 0.0, ..arm(-160.0, 40.0, 0.9) },
+        r: Arm {
+            grip: 0.7,
+            ..arm(-20.0, 30.0, 0.85)
+        },
+        l: Arm {
+            grip: 0.0,
+            ..arm(-160.0, 40.0, 0.9)
+        },
         rl: up(-0.26, 0.16, 0.16, 60.0),
         ll: up(0.26, 0.30, 0.10, 40.0),
         wa: 20.0,
@@ -614,8 +730,14 @@ pub fn draped() -> Pose {
         yaw: 50.0,
         bend: -58.0,
         look: 60.0,
-        r: Arm { grip: 0.7, ..arm(120.0, 20.0, 0.96) },
-        l: Arm { grip: 0.0, ..arm(160.0, 30.0, 0.98) },
+        r: Arm {
+            grip: 0.7,
+            ..arm(120.0, 20.0, 0.96)
+        },
+        l: Arm {
+            grip: 0.0,
+            ..arm(160.0, 30.0, 0.98)
+        },
         rl: up(-0.10, 0.10, 0.14, 60.0),
         ll: up(0.22, 0.20, 0.10, 40.0),
         wa: 60.0,
@@ -632,8 +754,14 @@ pub fn floored() -> Pose {
         twist: 6.0,
         bend: 26.0,
         look: -20.0,
-        r: Arm { grip: 0.6, ..arm(34.0, 40.0, 0.98) },
-        l: Arm { grip: 0.0, ..arm(60.0, 30.0, 0.98) },
+        r: Arm {
+            grip: 0.6,
+            ..arm(34.0, 40.0, 0.98)
+        },
+        l: Arm {
+            grip: 0.0,
+            ..arm(60.0, 30.0, 0.98)
+        },
         rl: up(0.52, 0.30, 0.16, 20.0),
         ll: up(0.70, 0.62, 0.14, 0.0),
         wa: 60.0,
@@ -672,12 +800,132 @@ pub fn kneel() -> Pose {
         twist: 0.0,
         bend: 26.0,
         look: -12.0,
-        r: Arm { sw: 20.0, ..arm(4.0, 10.0, 0.86) },
-        l: Arm { grip: 0.6, sw: 30.0, ..arm(-66.0, 6.0, 0.78) },
+        r: Arm {
+            sw: 20.0,
+            ..arm(4.0, 10.0, 0.86)
+        },
+        l: Arm {
+            grip: 0.6,
+            sw: 30.0,
+            ..arm(-66.0, 6.0, 0.78)
+        },
         rl: on(-0.44, 0.14, 60.0, 10.0),
         ll: on(0.30, 0.10, 0.0, 0.0),
         wa: 84.0,
         ws: 0.08,
+        hold: 0.0,
+        ..stance()
+    }
+}
+/// On his feet again, but the pole does most of the standing.
+pub fn prop() -> Pose {
+    Pose {
+        hx: 0.02,
+        hy: -0.09,
+        lean: 14.0,
+        yaw: 24.0,
+        twist: 6.0,
+        bend: 34.0,
+        side: 6.0,
+        look: -34.0,
+        face: 16.0,
+        r: Arm {
+            sw: 20.0,
+            ..arm(20.0, 8.0, 0.80)
+        },
+        l: Arm {
+            grip: 0.5,
+            sw: 20.0,
+            ..arm(6.0, 2.0, 0.74)
+        },
+        rl: on(-0.22, 0.12, 0.0, 40.0),
+        ll: on(0.14, 0.08, 20.0, 0.0),
+        wa: 96.0,
+        ws: 0.02,
+        hold: 1.0,
+        hs: -0.16,
+        alive: 2.0,
+        ..stance()
+    }
+}
+/// About to go: one line leaning into the run, free hand ahead, the pole laid back.
+pub fn ready() -> Pose {
+    Pose {
+        hx: 0.12,
+        hy: -0.20,
+        lean: 38.0,
+        yaw: 26.0,
+        twist: 22.0,
+        bend: 4.0,
+        look: 0.0,
+        face: 4.0,
+        r: arm(-172.0, 12.0, 0.96),
+        l: Arm {
+            grip: 0.1,
+            ..arm(-18.0, 8.0, 0.92)
+        },
+        rl: on(-0.52, 0.12, 50.0, 20.0),
+        ll: on(0.22, 0.08, 8.0, 0.0),
+        wa: 178.0,
+        ws: 0.0,
+        hold: 0.0,
+        ..stance()
+    }
+}
+/// Upright in the slide, the pole rammed into the floor in front as a brake.
+pub fn brake() -> Pose {
+    Pose {
+        hx: -0.30,
+        hy: -0.20,
+        lean: -16.0,
+        yaw: 50.0,
+        twist: 10.0,
+        bend: 14.0,
+        look: -6.0,
+        r: Arm {
+            sw: 20.0,
+            ..arm(8.0, 10.0, 0.92)
+        },
+        l: Arm {
+            sw: 10.0,
+            ..arm(-22.0, 2.0, 0.94)
+        },
+        rl: Leg {
+            lock: 0.0,
+            ..on(-0.44, 0.14, 0.0, 50.0)
+        },
+        ll: Leg {
+            lock: 0.0,
+            ..on(0.34, 0.08, -16.0, 0.0)
+        },
+        wa: 118.0,
+        ws: 0.16,
+        hold: 1.0,
+        hs: -0.25,
+        ..stance()
+    }
+}
+/// The light over there hurts: arm across the face, leaning into the gust.
+pub fn shield() -> Pose {
+    Pose {
+        hx: 0.0,
+        hy: -0.16,
+        lean: 16.0,
+        yaw: 34.0,
+        twist: -14.0,
+        bend: 16.0,
+        look: -30.0,
+        face: 30.0,
+        r: arm(-140.0, 20.0, 0.94),
+        l: Arm {
+            grip: 0.2,
+            sw: 50.0,
+            ..arm(38.0, -8.0, 0.62)
+        },
+        rl: on(-0.50, 0.14, 20.0, 40.0),
+        ll: on(0.30, 0.08, 0.0, 0.0),
+        wa: 204.0,
+        ws: 0.0,
         hold: 0.0,
         ..stance()
     }
@@ -693,7 +941,10 @@ pub fn clash_wind() -> Pose {
         bend: -10.0,
         look: 2.0,
         face: 0.0,
-        r: Arm { sw: 30.0, ..arm(150.0, 12.0, 0.88) },
+        r: Arm {
+            sw: 30.0,
+            ..arm(150.0, 12.0, 0.88)
+        },
         wa: 166.0,
         ws: -0.35,
         hs: -0.72,
@@ -713,7 +964,10 @@ pub fn clash_hit() -> Pose {
         bend: 6.0,
         look: 6.0,
         face: 4.0,
-        r: Arm { sw: 20.0, ..arm(24.0, 4.0, 0.86) },
+        r: Arm {
+            sw: 20.0,
+            ..arm(24.0, 4.0, 0.86)
+        },
         wa: 40.0,
         ws: -0.30,
         hs: -0.72,
@@ -733,9 +987,18 @@ pub fn slide() -> Pose {
         bend: 20.0,
         look: -6.0,
         r: arm(-150.0, 14.0, 0.92),
-        l: Arm { grip: 0.0, ..arm(-74.0, 6.0, 0.99) },
-        rl: Leg { lock: 0.0, ..on(-0.62, 0.14, 30.0, 40.0) },
-        ll: Leg { lock: 0.0, ..on(0.40, 0.10, 0.0, 0.0) },
+        l: Arm {
+            grip: 0.0,
+            ..arm(-74.0, 6.0, 0.99)
+        },
+        rl: Leg {
+            lock: 0.0,
+            ..on(-0.62, 0.14, 30.0, 40.0)
+        },
+        ll: Leg {
+            lock: 0.0,
+            ..on(0.40, 0.10, 0.0, 0.0)
+        },
         wa: 170.0,
         ws: 0.0,
         hold: 0.0,
@@ -748,8 +1011,14 @@ pub fn blown() -> Pose {
         lean: -10.0,
         bend: 40.0,
         look: -40.0,
-        r: Arm { grip: 0.4, ..arm(30.0, 50.0, 0.98) },
-        l: Arm { grip: 0.0, ..arm(-20.0, 50.0, 0.98) },
+        r: Arm {
+            grip: 0.4,
+            ..arm(30.0, 50.0, 0.98)
+        },
+        l: Arm {
+            grip: 0.0,
+            ..arm(-20.0, 50.0, 0.98)
+        },
         rl: up(0.52, 0.30, 0.30, 50.0),
         ll: up(0.70, 0.60, 0.22, 30.0),
         ..flung()
@@ -796,6 +1065,10 @@ pub fn all() -> Vec<(&'static str, Pose)> {
         ("floored", floored()),
         ("tuck", tuck()),
         ("kneel", kneel()),
+        ("prop", prop()),
+        ("ready", ready()),
+        ("brake", brake()),
+        ("shield", shield()),
         ("clash_wind", clash_wind()),
         ("clash_hit", clash_hit()),
         ("slide", slide()),
