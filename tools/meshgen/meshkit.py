@@ -287,9 +287,12 @@ class Fighter:
             n = np.repeat(m.face_normals, 3, 0)
         W = np.ones((len(v), 1))
         al, co = self.limb(v, [bone], W)
+        height = None
         if along is not None:
             al = along(v)
-        self.push(np.asarray(v), f, np.asarray(n), [bone], W, part, al, co, np.ones(len(v)), seed=seed)
+            if part in (WEAPON, MARK) and bone[:4] != 'rhan':
+                height = .5 + .5 * np.abs(al)      # weapons fill last, from the hands outwards
+        self.push(np.asarray(v), f, np.asarray(n), [bone], W, part, al, co, np.ones(len(v)), seed=seed, height=height)
 
     def decal(self, poly, org, right, up, body, bone, part, lift=.006, size=.02, depth=.6, bones=None, sharp=.022):
         """A flat outline thrown onto the body along right x up reversed; stands `lift` proud."""

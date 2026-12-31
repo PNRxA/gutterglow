@@ -245,7 +245,7 @@ impl Rig {
             p.wz.to_radians().sin(),
         );
         let mut pole = Vec3A::ZERO;
-        let floor = [&p.rl, &p.ll].iter().any(|l| l.lock > 0.5 || l.y.abs() < 0.02) && p.tum == 0.0;
+        let floor = [&p.rl, &p.ll].iter().any(|l| l.lock > 0.5 || l.y.abs() < 0.02) && (p.tum % 360.0).abs() < 1.0;
         for (g, q) in self.arms.iter().zip([&p.r, &p.l]) {
             let left = g.s < 0.0;
             let (a, z) = (q.a.to_radians(), q.z.to_radians());
