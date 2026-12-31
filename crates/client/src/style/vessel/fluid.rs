@@ -583,7 +583,11 @@ impl Fluid {
                     // it goes thin from the foot upwards
                     let on = smooth(old * 1.25 - 0.35, old * 1.25 + 0.05, v * 0.75 + 0.35 * k(5))
                         * smooth(0.0, 0.12, v);
-                    (q, r, on * (0.17 + 0.22 * crest))
+                    (
+                        q,
+                        r,
+                        on * (0.17 + 0.22 * crest) * (1.0 - smooth(0.24, 0.40, a)),
+                    )
                 })
                 .collect();
             brush.band(&line, 1);
