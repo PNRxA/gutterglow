@@ -1,0 +1,17 @@
+[package]
+name = "gutterglow-stage"
+description = "Skeletons, poses, clips, the demo fight and its camera. Pure Rust, no engine."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+glam.workspace = true
+bytemuck.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+png = "0.17"
