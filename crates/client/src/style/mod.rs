@@ -5,6 +5,7 @@ use gutterglow_stage::Vec3;
 pub use gutterglow_stage::body::Shape;
 use gutterglow_stage::show::{Cast, Frame, Sampling};
 
+mod drawn;
 mod plain;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -62,6 +63,9 @@ pub trait Style {
 
 pub fn by_name(n: &str) -> Option<Box<dyn Style>> {
     Some(match n {
+        "drawn" => Box::new(drawn::Drawn::default()),
+        // reduced flash: no impact pictures
+        "drawn-calm" => Box::new(drawn::Drawn::calm()),
         "plain" => Box::new(plain::Plain::default()),
         // the same with light that spreads from the chest, and stretched while overfull
         "plain-heart" => Box::new(plain::Plain {

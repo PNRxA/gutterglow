@@ -174,9 +174,18 @@ version = "0.1.0"
 dependencies = [
  "glam 0.30.10",
  "godot",
+ "gutterglow-drawn",
  "gutterglow-stage",
  "png",
  "serde_json",
+]
+
+[[package]]
+name = "gutterglow-drawn"
+version = "0.1.0"
+dependencies = [
+ "gutterglow-stage",
+ "png",
 ]
 
 [[package]]

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/stage", "crates/client"]
+members = ["crates/stage", "crates/drawn", "crates/client"]
 
 [workspace.package]
 version = "0.1.0"
@@ -10,6 +10,7 @@ publish = false
 
 [workspace.dependencies]
 gutterglow-stage = { path = "crates/stage" }
+gutterglow-drawn = { path = "crates/drawn" }
 glam = "0.30"
 bytemuck = { version = "1", features = ["derive", "extern_crate_alloc", "min_const_generics"] }
 serde = { version = "1", features = ["derive"] }
@@ -26,6 +27,8 @@ all = { level = "warn", priority = -1 }
 opt-level = 1
 [profile.dev.package."*"]
 opt-level = 2
+[profile.dev.package.gutterglow-drawn]
+opt-level = 3
 [profile.dev.package.gutterglow-stage]
 opt-level = 3
 [profile.release]
