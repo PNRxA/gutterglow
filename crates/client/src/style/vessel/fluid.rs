@@ -89,7 +89,7 @@ impl Fluid {
                 if fill < 0.03 || h.blocked && f == h.victim {
                     continue;
                 }
-                let n = ((14.0 + 95.0 * h.power * h.power) * (0.25 + fill.min(1.0)) * share) as usize;
+                let n = ((24.0 + 150.0 * h.power * h.power) * (0.25 + fill.min(1.0)) * share) as usize;
                 let away = if f == h.victim { h.dir } else { -h.dir * 0.3 + Vec3::Y };
                 let away = away.normalize_or(Vec3::X);
                 let side = vec3(-away.y, away.x, 0.0);
@@ -104,7 +104,7 @@ impl Fluid {
                         born: h.t + 0.012 * r(),
                         p: h.pos + v * 0.012,
                         v,
-                        size: (0.028 + 0.075 * r().powi(3)) * (0.75 + 0.6 * h.power),
+                        size: (0.017 + 0.070 * r().powi(4)) * (0.75 + 0.6 * h.power),
                         who: f,
                         g: G,
                         land: None,
@@ -143,7 +143,7 @@ impl Fluid {
                     born: t,
                     p,
                     v: b.vel * 0.75 + vec3((r() - 0.5) * 0.7, 0.0, (r() - 0.5) * 0.7),
-                    size: 0.020 + 0.022 * r(),
+                    size: 0.013 + 0.016 * r(),
                     who: f,
                     g: G,
                     land: None,
@@ -206,7 +206,11 @@ impl Fluid {
             };
             let (p, q) = (d.at(a), d.at((a - 0.016).max(0.0)));
             let size = d.size * 1.9 * out.sqrt();
-            spot(q, p, size, channel(d.who, 1.0));
+            spot(q, p, size, channel(d.who, 0.9));
+            for k in 1..4 {
+                let o = d.at((a - 0.011 * k as f32).max(0.0));
+                spot(o, o, size * (0.85 - 0.2 * k as f32), channel(d.who, 0.6));
+            }
             if d.strand && a < 0.42 {
                 let n = &self.drops[(i + 1).min(self.drops.len() - 1)];
                 let e = n.at((t - n.born).max(0.0));
@@ -299,20 +303,23 @@ impl Fluid {
         // ---- strokes: what is thrown off the weapon
         for r in &f.ribbons {
             let fill = f.fighters[r.fighter].fill;
-            let n = r.points.len();
-            for (i, w) in r.points.windows(2).enumerate() {
+            for w in r.points.windows(2) {
                 let k = (1.0 - w[1].2 / 0.12).max(0.0);
                 if k <= 0.0 {
                     continue;
                 }
-                let e = i as f32 / n as f32;
-                for j in 0..5u32 {
-                    let z = hash(j * 5 + r.fighter as u32) * 0.25 + j as f32 * 0.19;
-                    let torn = 0.5 + 0.5 * (e * 13.0 + j as f32 * 2.3).sin();
+                // a sheet near the weapon, torn into threads and drops behind it
+                for j in 0..11u32 {
+                    let z = 0.12 + 0.88 * j as f32 / 10.0;
+                    let id = |i: u32| hash(i * 7 + j * 131 + r.fighter as u32 * 17);
+                    let at = (t - w[1].2) * 95.0;
+                    let n = lerp(id(at as u32), id(at as u32 + 1), at.fract());
                     let (p, q) = (w[0].0.lerp(w[0].1, z), w[1].0.lerp(w[1].1, z));
-                    let s = (0.03 + 0.07 * fill.min(1.2) * z) * k.sqrt() * (0.45 + 0.6 * torn);
-                    if s > 0.018 {
-                        spot(p, q, s, channel(r.fighter, 0.55 * (0.3 + 0.7 * k)));
+                    let gone = (1.0 - k) * 1.25;
+                    let a = (0.25 + 0.75 * fill.min(1.0)) * smooth(gone - 0.25, gone + 0.25, 0.25 + 0.75 * n) * (0.35 + 0.65 * z);
+                    let s = 0.085 * (0.5 + 0.5 * k) * (0.6 + 0.5 * n);
+                    if a > 0.05 {
+                        spot(p, q, s, channel(r.fighter, 0.34 * a));
                     }
                 }
             }
@@ -400,7 +407,7 @@ impl Fluid {
                 continue;
             }
             let v = d.v - Vec3::Y * d.g * l;
-            let r = d.size * (2.1 + 0.9 * hash(i as u32)) * (0.55 + 0.45 * smooth(0.0, 0.10, a)) + 0.012;
+            let r = d.size * (2.6 + 0.9 * hash(i as u32)) * (0.55 + 0.45 * smooth(0.0, 0.10, a)) + 0.012;
             let flat = (v.x * v.x + v.z * v.z).sqrt();
             let long = 1.0 + (flat / v.y.abs().max(1.0)).min(2.0) * 0.7;
             let (dx, dz) = if flat > 0.1 { (v.x / flat, v.z / flat) } else { (1.0, 0.0) };

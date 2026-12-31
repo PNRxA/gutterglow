@@ -9,12 +9,12 @@ uniform float now = 0.0;
 const int LAMPS = 6;
 // the flood bank on the crane; two bulkhead lamps under the hatches; far quay; the ship's inside; a sodium lamp
 const vec3 LP[6] = {vec3(9.5, 11.5, -25.0), vec3(-4.7, 3.55, 0.2), vec3(4.7, 3.55, 0.2), vec3(-21.0, 3.0, -30.0), vec3(-9.0, 2.5, -40.0), vec3(27.0, 0.5, -46.0)};
-const vec3 LC[6] = {vec3(150.0, 190.0, 185.0), vec3(2.6, 2.5, 1.9), vec3(2.6, 2.5, 1.9), vec3(24.0, 27.0, 18.0), vec3(34.0, 40.0, 32.0), vec3(60.0, 36.0, 12.0)};
+const vec3 LC[6] = {vec3(120.0, 178.0, 176.0), vec3(2.6, 2.5, 1.9), vec3(2.6, 2.5, 1.9), vec3(17.0, 20.0, 12.0), vec3(26.0, 37.0, 30.0), vec3(58.0, 30.0, 8.0)};
 
 vec3 air_colour(vec3 d) {
 	float up = clamp(d.y, -0.4, 0.6);
-	vec3 c = mix(vec3(0.036, 0.052, 0.056), vec3(0.016, 0.022, 0.030), smoothstep(0.02, 0.5, up));
-	c = mix(c, vec3(0.012, 0.018, 0.021), smoothstep(-0.02, -0.35, up));
+	vec3 c = mix(vec3(0.013, 0.022, 0.026), vec3(0.002, 0.004, 0.008), smoothstep(0.02, 0.5, up));
+	c = mix(c, vec3(0.004, 0.008, 0.010), smoothstep(-0.02, -0.35, up));
 	return c;
 }
 // light scattered towards the eye by haze round each lamp, all along the way (closed form), and what is left of the surface
@@ -28,7 +28,7 @@ vec3 airlight(vec3 eye, vec3 p) {
 		float b = dot(q, d);
 		float soft = i == 1 || i == 2 ? 0.02 : 2.0;
 		float h = sqrt(max(dot(q, q) - b * b, 0.0) + soft);
-		s += LC[i] * (atan((len - b) / h) + atan(b / h)) / h * (i == 1 || i == 2 ? 0.0035 : 0.0036);
+		s += LC[i] * (atan((len - b) / h) + atan(b / h)) / h * (i == 1 || i == 2 ? 0.0030 : 0.0015);
 	}
 	return s;
 }
@@ -37,7 +37,14 @@ vec3 haze(vec3 c, vec3 eye, vec3 p) {
 	float len = length(d);
 	float far = max(len - 9.0, 0.0);
 	float k = exp(-far * 0.017);
-	return c * k + air_colour(d / len) * (1.0 - k) * 1.6 + airlight(eye, p);
+	return c * k + air_colour(d / len) * (1.0 - k) * 1.45 + airlight(eye, p);
+}
+// Light of one colour that keeps its colour while it gets stronger, and turns white only when very hot.
+vec3 neon(vec3 hue, float k) {
+	// weak light is deep in colour, as through thick glass
+	vec3 deep = hue * hue * (0.55 + 0.45 * hue);
+	vec3 c = mix(deep, hue, smoothstep(0.15, 1.5, k));
+	return c * (1.9 * k / (1.0 + 0.45 * k)) + (hue * 0.5 + 0.5) * 2.2 * smoothstep(1.6, 5.0, k);
 }
 float soft_box(vec3 d, vec3 to, vec3 right, vec2 half_size, float r) {
 	float z = dot(d, to);

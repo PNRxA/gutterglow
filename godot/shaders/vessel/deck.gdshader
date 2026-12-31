@@ -65,12 +65,13 @@ void fragment() {
 		vec2 rn = rings(p, 2.6, 0.0, now) + 0.6 * rings(p, 4.9, 3.7, now);
 		vec2 slope = mix((b.xy - 0.5) * 0.30 + (m.xy - 0.5) * 0.30 + zf * loz * 0.9, rn * 0.085 * rainy + (texture(noise, vec3(p.x * 1.3, now * 0.2, p.y * 1.3)).xy - 0.5) * 0.012, pool);
 		slope += rn * 0.03 * rainy * (1.0 - pool);
-		vec4 fl = texture(spilt, vec2((p.x + 8.0) / 16.0, (p.y + 4.2) / 5.9)) * 1.6;
+		vec2 wob = (texture(noise, vec3(p.x * 0.9, 0.3, p.y * 0.9)).xy - 0.5) * 0.34 + (b.xy - 0.5) * 0.13;
+		vec4 fl = texture(spilt, vec2((p.x + wob.x + 8.0) / 16.0, (p.y + wob.y + 4.2) / 5.9)) * 1.6;
 		float amount = fl.r + fl.g + fl.b;
 		float line = 0.26 + 0.22 * (b.w - 0.5) + 0.16 * (m.x - 0.5);
 		float liquid = smoothstep(line, line + 0.05, amount);
 		vec2 e1 = vec2(1.0 / 640.0, 0.0), e2 = vec2(0.0, 1.0 / 236.0);
-		vec2 uv0 = vec2((p.x + 8.0) / 16.0, (p.y + 4.2) / 5.9);
+		vec2 uv0 = vec2((p.x + wob.x + 8.0) / 16.0, (p.y + wob.y + 4.2) / 5.9);
 		vec2 fg = vec2(dot(texture(spilt, uv0 + e1).rgb - texture(spilt, uv0 - e1).rgb, vec3(1.0)), dot(texture(spilt, uv0 + e2).rgb - texture(spilt, uv0 - e2).rgb, vec3(1.0)));
 		slope = mix(slope, -fg * 0.5 * smoothstep(1.0, 0.3, amount) + rn * 0.06, liquid);
 		vec3 n = normalize(vec3(slope.x, 1.0, slope.y));
@@ -103,7 +104,7 @@ void fragment() {
 			vec3 hu = q.r * mix(hue[0], hue[1], ink) + q.g * mix(hue[2], hue[3], ink) + q.b * vec3(0.85, 1.0, 0.8);
 			float rim = smoothstep(line + 0.16, line + 0.02, amount);
 			float deep = clamp((amount - line) * 1.2, 0.0, 1.0);
-			c = mix(c, hu * (0.42 + 0.9 * deep + 0.9 * rim) + 0.25 * deep * deep + r * fr * 0.6 + spc * 0.3, liquid * 0.94);
+			c = mix(c, neon(hu, 0.16 + 0.50 * deep + 0.40 * rim) + r * fr * 0.6 + spc * 0.3, liquid * 0.94);
 			c += hu * smoothstep(0.0, line, amount) * (1.0 - liquid) * 0.10;
 		}
 		// worn bright rim at the edge one falls from

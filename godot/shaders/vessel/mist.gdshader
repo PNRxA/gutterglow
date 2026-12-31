@@ -11,13 +11,13 @@ void fragment() {
 	float a = texture(noise, vec3(wp.x * 0.055 + now * 0.012, wp.y * 0.11 - now * 0.004, COLOR.b + now * 0.010)).x;
 	float b = texture(noise, vec3(wp.x * 0.17 + now * 0.03, wp.y * 0.26, COLOR.b * 3.0 - now * 0.02)).x;
 	float k = smoothstep(0.34, 0.74, a * 0.65 + b * 0.35);
-	vec3 c = air_colour(vec3(0.0)) * 1.9 + airlight(cam, wp) * 0.7 + vec3(0.012, 0.017, 0.018);
+	vec3 c = air_colour(vec3(0.0)) * 1.9 + airlight(cam, wp) * 0.7 + vec3(0.004, 0.007, 0.008);
 	if (COLOR.g > 0.5) {
 		// a beam: UV.x across, UV.y away from the lamp
 		float w = 1.0 - abs(UV.x * 2.0 - 1.0);
 		float s = texture(noise, vec3(UV.x * 1.1, 0.0, COLOR.b + now * 0.01)).x;
 		k = w * w * smoothstep(0.30, 0.7, s) * (1.0 - UV.y) * smoothstep(0.0, 0.05, UV.y) * (0.5 + 0.9 * a);
-		c = vec3(0.30, 0.38, 0.37);
+		c = vec3(0.16, 0.24, 0.24);
 		fade = 1.0;
 	}
 	for (int i = 0; i < ln; i++) {

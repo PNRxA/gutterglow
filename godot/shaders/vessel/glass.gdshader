@@ -159,6 +159,8 @@ void fragment() {
 	vec3 D = normalize(refract(-V, normalize(mix(N, pn, 0.35)), 0.74));
 	float chord = 2.0 * r0 * max(dot(-D, N), 0.12);
 	vec3 lit = vec3(0.0);
+	float en = 0.0;      // strength of the light inside
+	vec3 hu = tint;
 	float full = clamp(fill, 0.0, 1.0);
 	float heat = 0.25 + 0.75 * smoothstep(0.75, 1.0, fill) + over * 1.1 + gulp * 0.35 + charge * 0.5;
 	float power = 1.0 + gulp * 0.5 + hurt * 1.0 + over * 0.75 + charge * 0.4;
@@ -166,7 +168,9 @@ void fragment() {
 	float under = smoothstep(-0.004, 0.004, S - wp.y) * step(0.01, fill);
 	if (glass && fill > 0.01) {
 		float sum = 0.0;
-		vec3 through = vec3(1.0);
+		float through = 1.0;
+		vec3 hs = vec3(0.0);
+		float hw = 0.0001;
 		float jit = fract(52.98 * fract(dot(FRAGCOORD.xy, vec2(0.0671, 0.00584))));
 		for (int i = 0; i < 7; i++) {
 			float u = (float(i) + jit) / 7.0;
@@ -180,13 +184,16 @@ void fragment() {
 			float wisps = 0.45 + 1.1 * smoothstep(0.35, 0.68, k2.z);
 			float m = (u - 0.5) * 2.0 * max(ndv, 0.12);
 			float core = clamp(1.0 - sqrt(m * m + (1.0 - ndv * ndv)), 0.0, 1.0);
-			vec3 c = mix(tint, tint2, ink * 0.85) * (0.55 + 2.1 * core) * wisps;
-			c += (tint * 0.55 + 0.45) * pow(core, 3.0) * 3.4 * heat;
-			lit += c * through * in_l;
-			through *= 1.0 - in_l * mix(vec3(0.30), 0.10 + 0.1 * tint, 0.5);
+			float c = (0.14 + 1.7 * core) * wisps + pow(core, 2.5) * 5.0 * heat;
+			c *= through * in_l;
+			en += c;
+			hs += mix(tint, tint2, ink * 0.8) * c;
+			hw += c;
+			through *= 1.0 - in_l * 0.20;
 			sum += in_l;
 		}
-		lit *= 0.42;
+		en *= 0.36;
+		hu = mix(tint, hs / hw, min(hw * 4.0, 1.0));
 		wet_part = sum / 7.0;
 		// bubbles
 		vec3 bp = (wp + D * chord * 0.3 - root) * 19.0;
@@ -197,21 +204,21 @@ void fragment() {
 		float bz = 0.07 + 0.16 * bb.y;
 		float bl = length(be.xy) / bz;
 		float bub = step(0.70 - gulp * 0.3 - over * 0.2, bb.z) * (smoothstep(1.0, 0.86, bl) * smoothstep(0.55, 0.95, bl) + 0.8 * smoothstep(0.35, 0.1, length(be.xy / bz - vec2(-0.3, 0.35))));
-		lit += (tint * 0.6 + 0.4) * bub * wet_part * 1.5;
+		en += bub * wet_part * 0.9;
 		// the surface: bright where it meets the glass, in front and behind
 		vec3 bk = wp + D * chord;
 		float near = exp(-abs(wp.y - S) / 0.0065);
 		float back = exp(-abs(bk.y - level(bk)) / 0.010);
 		float film = smoothstep(0.0, 0.01, wp.y - S) * smoothstep(0.0, 0.01, level(bk) - bk.y);
-		lit += (tint + 0.35) * (near * 2.3 + back * 0.9 + film * 0.5) * (fill < 0.995 ? 1.0 : 0.0);
+		en += (near * 2.6 + back * 1.0 + film * 0.5) * (fill < 0.995 ? 1.0 : 0.0);
 		// light creeps up inside the empty glass
-		lit += tint * exp(-max(wp.y - S, 0.0) / 0.09) * (1.0 - under) * 0.32;
-		lit *= power;
+		en += exp(-max(wp.y - S, 0.0) / 0.09) * (1.0 - under) * 0.28;
+		en *= power;
 	}
 	// what lies in the glass itself: smoky bands, plates of other thickness, thick walls at the rim
 	float band = texture(noise, vec3(rest.x * 1.7, rest.y * 5.0, rest.z * 1.7) + n1.xyz * 0.8).x;
 	float smoke = smoothstep(0.38, 0.62, band);
-	float clear = mix(0.16, 1.0, id.z * 0.5 + 0.5 * smoke) * smoothstep(0.05, 0.62, ndv);
+	float clear = mix(0.16, 1.0, id.z * 0.5 + 0.5 * smoke) * smoothstep(0.10, 0.80, ndv);
 	clear = mix(clear, 1.0, 0.45 * smoothstep(0.8, 1.25, fill));
 	clear *= 1.0 - dirt * 0.65;
 	clear *= mix(1.0, 0.5, seam * (1.0 - crack));
@@ -249,28 +256,27 @@ void fragment() {
 		// broken edges catch what light there is
 		c += (0.03 + 0.4 * sky) * seam * exp(-edge / 0.004) * 0.35;
 		c = mix(c, vec3(0.002), crack * 0.6);
-		c = c * (1.0 - gone) + lit * clear;
+		lit = neon(hu, en * clear);
+		c = c * (1.0 - gone) + lit;
 		float near_l = under + (1.0 - under) * exp(-max(wp.y - S, 0.0) / 0.22);
 		float ember = 0.10 * exp(-c1.z * 5.0) + 0.02;   // a rest of light, always, near the heart
 		float g = max(near_l * step(0.01, fill), ember) + hurt * 0.7;
-		vec3 hot = mix(tint, vec3(1.0), clamp(0.22 + 0.45 * heat * under, 0.0, 0.8));
-		c += hot * crack * g * (2.6 + 2.2 * over + 1.5 * hurt);
-		c += tint * seam * g * 0.42;
+		c += neon(tint, crack * g * (2.0 + 1.6 * smoothstep(0.7, 1.0, fill) * under + 2.5 * over + 1.5 * hurt));
+		c += tint * seam * g * 0.35;
 	} else {
 		// iron and cloth take it up later, from the heart outwards
 		float way = part > 3.5 && part < 4.5 ? c1.z - 0.25 : c1.z;
 		float soak = smoothstep(way - 0.10, way + 0.05, fill * 1.12);
 		if (cloth) {
 			float vein = smoothstep(0.10, 0.02, abs(n2.z - 0.5)) * 0.8 + 0.35;
-			c += mix(tint, tint2, smoothstep(0.3, 1.0, c1.w)) * soak * vein * (0.55 + 0.6 * c1.w) * power;
+			c += neon(mix(tint, tint2, smoothstep(0.2, 1.0, c1.w)), soak * vein * (0.40 + 0.5 * c1.w) * power);
 		} else {
-			float pits = smoothstep(0.055, 0.015, abs(n1.z + 0.35 * n2.x - 0.66)) + 0.9 * smoothstep(0.75, 0.35, c1.x);
-			vec3 warm = mix(tint, vec3(1.0), 0.25 + 0.3 * over);
-			c += warm * pits * soak * (1.7 + over * 2.0) * power;
+			float pits = smoothstep(0.055, 0.015, abs(n1.z + 0.35 * n2.x - 0.66) * 3.2) + 0.9 * smoothstep(0.75, 0.35, c1.x);
+			c += neon(tint, pits * soak * (0.9 + over * 1.8) * power);
 			c += tint * soak * (0.05 + 0.30 * over * over) * (0.5 + n1.x);
 		}
 	}
-	if (part > 5.5 && part < 6.5) { c = mix(tint * 0.2, (tint + 0.35) * 2.6, eye); }
+	if (part > 5.5 && part < 6.5) { c = mix(tint * 0.2, (tint + 0.35) * 1.9, eye); }
 	else if (part > 6.5 && part < 7.5) { c = (tint * 1.7 + 0.12) * (0.75 + 0.5 * n2.x) * (1.0 + full * 0.8); }
 	ALBEDO = haze(c, cam, wp);
 }

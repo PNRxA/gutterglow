@@ -15,7 +15,7 @@ void fragment() {
 	vec3 N = normalize(wn);
 	if (dot(N, V) < 0.0) { N = -N; }
 	if (COLOR.r > 0.9) {
-		ALBEDO = haze(vec3(1.0, 1.08, 0.86) * COLOR.g * 8.0, cam, wp);
+		ALBEDO = haze(vec3(1.0, 1.08, 0.86) * COLOR.g * 9.0, cam, wp);
 	} else {
 		float far = length(cam - wp);
 		float s = far > 25.0 ? 0.22 : 1.0;
@@ -33,7 +33,7 @@ void fragment() {
 		vec3 dif, spc;
 		shine(wp, n, V, rough, 0.1, dif, spc);
 		float f = 0.04 + 0.6 * pow(1.0 - max(dot(n, V), 0.0), 5.0) * (1.0 - rough);
-		vec3 c = base * (dif + vec3(0.10, 0.13, 0.135) * (0.6 + 0.4 * N.y)) + spc * 0.12 + env(reflect(-V, n), rough) * f;
+		vec3 c = base * (dif + vec3(0.055, 0.08, 0.085) * (0.6 + 0.4 * N.y)) + spc * 0.12 + env(reflect(-V, n), rough) * f;
 		ALBEDO = haze(c, cam, wp);
 	}
 }

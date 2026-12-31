@@ -239,6 +239,22 @@ impl Vessel {
         y[y.len() - 1].0
     }
 
+    /// A sheet over the whole picture.
+    fn cover(l: &mut Layer) {
+        l.tris.quad(
+            [
+                vec3(-1.0, -1.0, 0.0),
+                vec3(1.0, -1.0, 0.0),
+                vec3(1.0, 1.0, 0.0),
+                vec3(-1.0, 1.0, 0.0),
+            ],
+            Color::WHITE,
+        );
+        l.flush();
+        l.node.set_extra_cull_margin(16000.0);
+        l.node.set_layer_mask(MAIN);
+    }
+
     fn view(w: &mut World, size: Vector2i, mask: u32) -> (Gd<SubViewport>, Gd<Camera3D>) {
         let mut v = SubViewport::new_alloc();
         v.set_size(size);
@@ -472,6 +488,10 @@ impl Style for Vessel {
             l.node.set_extra_cull_margin(16000.0);
             l.node.set_layer_mask(MAIN);
             self.rain = Some(m);
+
+            let mut m = shader("vessel/dim", &[]);
+            m.set_render_priority(5);
+            Self::cover(&mut Layer::new(w.root, &m));
         }
         let m = self.mat("vessel/shard");
         self.glass = Some(Layer::new(w.root, &m));
@@ -493,18 +513,7 @@ impl Style for Vessel {
             }
             m.set_shader_parameter("px", &Vector2::new(w.size.0, w.size.1).to_variant());
             let mut l = Layer::new(w.root, &m);
-            l.tris.quad(
-                [
-                    vec3(-1.0, -1.0, 0.0),
-                    vec3(1.0, -1.0, 0.0),
-                    vec3(1.0, 1.0, 0.0),
-                    vec3(-1.0, 1.0, 0.0),
-                ],
-                Color::WHITE,
-            );
-            l.flush();
-            l.node.set_extra_cull_margin(16000.0);
-            l.node.set_layer_mask(MAIN);
+            Self::cover(&mut l);
             self.skin = Some(m);
             self.below = Some(below);
         }

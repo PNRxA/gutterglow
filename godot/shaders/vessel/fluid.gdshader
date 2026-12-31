@@ -36,8 +36,8 @@ void fragment() {
 	vec3 rf = reflect(-V, wn);
 	float fr = 0.03 + 0.97 * pow(1.0 - n.z, 4.0);
 	float core = smoothstep(0.25, 0.95, thick);
-	vec3 c = back * mix(vec3(0.75), hu, 0.7) * (1.0 - thick) + hu * (0.55 + 1.3 * thick) + (hu * 0.5 + 0.5) * core * 1.7;
-	c += hu * smoothstep(0.52, 0.34, t) * 0.5;
+	vec3 c = back * mix(vec3(0.75), hu, 0.7) * (1.0 - thick) + neon(hu, 0.30 + 0.9 * thick + 2.2 * core * core);
+	c += hu * smoothstep(0.50, 0.34, t) * 0.35;
 	c += env(rf, 0.05) * (fr + 0.05) * 1.2;
 	ALBEDO = mix(back * (1.0 + push * 0.35), c, skin);
 	ALPHA = max(skin, clamp(push * 2.0, 0.0, 1.0));
