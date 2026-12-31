@@ -37,7 +37,10 @@ vec3 haze(vec3 c, vec3 eye, vec3 p) {
 	float len = length(d);
 	float far = max(len - 9.0, 0.0);
 	float k = exp(-far * 0.017);
-	return c * k + air_colour(d / len) * (1.0 - k) * 1.45 + airlight(eye, p);
+	// it lies on the water and round the slab; above it is night
+	float y = eye.y + d.y / len * min(len, 34.0);
+	float low = 0.42 + 1.25 * exp(-pow((y - 1.2) / 4.2, 2.0)) * (0.55 + 0.45 * exp(-pow((eye.x + d.x / len * min(len, 34.0) - 2.0) / 13.0, 2.0)));
+	return c * k + air_colour(d / len) * (1.0 - k) * 1.25 * low + airlight(eye, p) * mix(0.45, 1.0, clamp(low - 0.35, 0.0, 1.0));
 }
 // Light of one colour that keeps its colour while it gets stronger, and turns white only when very hot.
 vec3 neon(vec3 hue, float k) {

@@ -124,14 +124,14 @@ impl Fluid {
                 let share = if h.kind == Kind::Clash || f == h.victim {
                     1.0
                 } else if h.kind == Kind::Smash {
-                    1.6
+                    0.7
                 } else {
                     0.22
                 };
                 if fill < 0.03 || h.blocked && f == h.victim {
                     continue;
                 }
-                let n = ((24.0 + 150.0 * h.power * h.power) * (0.25 + fill.min(1.0)) * share) as usize;
+                let n = ((24.0 + 150.0 * h.power * h.power) * (0.25 + fill.min(1.0)) * share).min(150.0) as usize;
                 let away = if f == h.victim { h.dir } else { -h.dir * 0.3 + Vec3::Y };
                 let away = away.normalize_or(Vec3::X);
                 let side = vec3(-away.y, away.x, 0.0);
@@ -271,13 +271,15 @@ impl Fluid {
                 let o = (right * a.cos() + up * (a * 1.3).sin()) * s * 0.55;
                 brush.spot(m.pos + o, m.pos + o, s * 0.6, channel(who, 0.6));
             }
-            let tail = 2 + (m.pull * 6.0) as usize;
-            for k in 1..=tail {
-                let u = k as f32 / tail as f32;
-                let w = (up * (f.t * 21.0 + k as f32 * 1.4 + ph).sin()) * 0.04 * u;
-                let q = m.pos - v * (0.035 + 0.02 * m.pull) * k as f32 * 0.6 + w;
-                brush.spot(q + v * 0.012, q, s * lerp(0.75, 0.25, u), channel(who, 0.75));
-            }
+            let long = 0.055 + 0.075 * m.pull;
+            let line: Vec<(Vec3, f32, f32)> = (0..=7)
+                .map(|k| {
+                    let u = k as f32 / 7.0;
+                    let w = up * ((f.t * 17.0 + u * 7.0 + ph).sin() * 0.05 * u);
+                    (m.pos - v * (long * u) + w, s * lerp(0.95, 0.22, u.powf(0.6)), 0.75 * (1.0 - u * u))
+                })
+                .collect();
+            brush.band(&line, who);
         }
         // ---- blows: jets that shoot out and tear off, still moving a little while the world stands
         for h in &f.hits {
@@ -344,7 +346,15 @@ impl Fluid {
                             let m = (x + y) * 0.5;
                             let m = m + (h.hit.pos - m) * 0.24;
                             let w = (q.2 + r) * 1.05 * g;
-                            brush.band(&[(x, w, 0.40 * tear), (m, w * 0.6, 0.36 * tear), (y, w, 0.40 * tear)], *who);
+                            let at = |u: f32| x * ((1.0 - u) * (1.0 - u)) + m * (2.0 * u * (1.0 - u)) + y * (u * u);
+                            let skin: Vec<(Vec3, f32, f32)> = (0..=6)
+                                .map(|i| {
+                                    let u = i as f32 / 6.0;
+                                    let e = (std::f32::consts::PI * u).sin();
+                                    (at(u), w * (0.45 + 0.4 * e), 0.40 * tear * e.sqrt())
+                                })
+                                .collect();
+                            brush.band(&skin, *who);
                         }
                     }
                     before = Some(here);
@@ -363,7 +373,9 @@ impl Fluid {
                 let line: Vec<(Vec3, f32, f32)> = r
                     .points
                     .iter()
-                    .map(|w| {
+                    .enumerate()
+                    .map(|(i, w)| {
+                        let born = smooth(0.0, 0.30 + 0.25 * hash(j * 3 + 71), i as f32 / r.points.len() as f32);
                         let k = (1.0 - w.2 / 0.125).max(0.0);
                         let id = |i: u32| hash(i * 7 + j * 131 + r.fighter as u32 * 17);
                         let at = (t - w.2) * 70.0;
@@ -371,7 +383,7 @@ impl Fluid {
                         let gone = (1.0 - k) * 1.2;
                         let a = (0.25 + 0.75 * fill.min(1.0)) * smooth(gone - 0.25, gone + 0.25, 0.2 + 0.8 * n) * (0.35 + 0.65 * z);
                         let wide = w.0.distance(w.1) * 0.145;
-                        (w.0.lerp(w.1, z), wide * (0.45 + 0.55 * k) * (0.65 + 0.5 * n), 0.23 * a)
+                        (w.0.lerp(w.1, z), wide * (0.45 + 0.55 * k) * (0.65 + 0.5 * n) * (0.2 + 0.8 * born), 0.23 * a * born.sqrt())
                     })
                     .collect();
                 brush.band(&line, r.fighter);

@@ -120,8 +120,14 @@ void fragment() {
 		vec3 dif, spc;
 		shine(wp, n, V, 0.35, 0.15, dif, spc);
 		c = base * (dif + vec3(0.13, 0.17, 0.17)) + spc * 0.2 + env(reflect(-V, n), 0.35) * 0.08;
-		c *= mix(1.0, 0.35, smoothstep(0.10, 0.5, d));
-		c += vec3(0.42, 0.52, 0.50) * smoothstep(0.055, 0.02, d) * (0.45 + 0.8 * st.x);
+		c *= mix(1.6, 0.8, smoothstep(0.10, 0.5, d));
+		c += vec3(0.42, 0.52, 0.50) * smoothstep(0.040, 0.022, d) * (0.35 + 0.9 * smoothstep(0.35, 0.65, m.x));
+		// studs under the edge, notches of the torch
+		vec2 rv = vec2((fract(wp.x * 2.5) - 0.5) / 2.5, d - 0.13);
+		float rr = length(rv);
+		c += vec3(0.055, 0.07, 0.07) * smoothstep(0.030, 0.022, rr) * smoothstep(-0.03, 0.03, -rv.y + rv.x * 0.4);
+		c *= 1.0 - 0.5 * smoothstep(0.040, 0.030, rr) * smoothstep(0.024, 0.032, rr);
+		c += vec3(0.02, 0.026, 0.026) * smoothstep(0.02, 0.0, abs(d - 0.24)) * (0.3 + b.x);
 	}
 	ALBEDO = haze(c, cam, wp);
 }
