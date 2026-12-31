@@ -45,6 +45,48 @@ fn channel(who: usize, k: f32) -> Color {
     Color::from_rgba(c[0], c[1], c[2], k)
 }
 
+/// Draws soft spots and bands that face the camera.
+struct Brush<'a> {
+    o: &'a mut Tris,
+    right: Vec3,
+    see: Vec3,
+}
+impl Brush<'_> {
+    fn frame(&self, a: Vec3, b: Vec3) -> (Vec3, Vec3, f32) {
+        let d = b - a;
+        let d = d - self.see * d.dot(self.see);
+        let l = d.length();
+        let x = if l > 1e-4 { d / l } else { self.right };
+        (x, x.cross(self.see), l)
+    }
+    /// A spot stretched from a to b.
+    fn spot(&mut self, a: Vec3, b: Vec3, r: f32, c: Color) {
+        let (x, y, l) = self.frame(a, b);
+        let (m, x, y) = ((a + b) * 0.5, x * (r + l * 0.5), y * r);
+        self.o
+            .quad([m - x - y, m + x - y, m + x + y, m - x + y], c);
+    }
+    /// A band through points with half widths and strengths, soft only at its sides.
+    fn band(&mut self, p: &[(Vec3, f32, f32)], who: usize) {
+        let mut last: Option<[i32; 2]> = None;
+        for i in 0..p.len() {
+            let (_, y, _) = self.frame(p[i.saturating_sub(1)].0, p[(i + 1).min(p.len() - 1)].0);
+            let (q, r, k) = p[i];
+            let c = channel(who, k);
+            let now = [
+                self.o.vertex(q - y * r, Vec3::Z, c, (0.5, 0.0)),
+                self.o.vertex(q + y * r, Vec3::Z, c, (0.5, 1.0)),
+            ];
+            if let Some(l) = last {
+                self.o
+                    .i
+                    .extend([l[0], l[1], now[1], l[0], now[1], now[0]]);
+            }
+            last = Some(now);
+        }
+    }
+}
+
 /// Where and when something thrown comes down: on the deck or on a hatch.
 fn landing(p: Vec3, v: Vec3, g: f32) -> Option<f32> {
     let solve = |y: f32| {
@@ -182,17 +224,10 @@ impl Fluid {
     pub fn air(&self, f: &Frame, o: &mut Tris) {
         let (right, up) = f.eye.axes();
         let t = f.action_t;
+        // in slow motion drops hang round
+        let run = f.speed.clamp(0.0, 1.0);
         let see = right.cross(up);
-        // a spot stretched from a to b
-        let mut spot = |a: Vec3, b: Vec3, r: f32, c: Color| {
-            let d = b - a;
-            let d = d - see * d.dot(see);
-            let l = d.length();
-            let x = if l > 1e-4 { d / l } else { right };
-            let y = x.cross(see);
-            let (m, x, y) = ((a + b) * 0.5, x * (r + l * 0.5), y * r);
-            o.quad([m - x - y, m + x - y, m + x + y, m - x + y], c);
-        };
+        let mut brush = Brush { o, right, see };
         for (i, d) in self.drops.iter().enumerate() {
             let a = t - d.born;
             let end = d.land.unwrap_or(d.life).min(d.life + 1.0);
@@ -204,12 +239,12 @@ impl Fluid {
             } else {
                 1.0 - smooth(d.life * 0.6, d.life, a)
             };
-            let (p, q) = (d.at(a), d.at((a - 0.016).max(0.0)));
+            let (p, q) = (d.at(a), d.at((a - 0.016 * run).max(0.0)));
             let size = d.size * 1.9 * out.sqrt();
-            spot(q, p, size, channel(d.who, 0.9));
+            brush.spot(q, p, size, channel(d.who, 0.9));
             for k in 1..4 {
-                let o = d.at((a - 0.011 * k as f32).max(0.0));
-                spot(o, o, size * (0.85 - 0.2 * k as f32), channel(d.who, 0.6));
+                let o = d.at((a - 0.011 * run * k as f32).max(0.0));
+                brush.spot(o, o, size * (0.85 - 0.2 * k as f32), channel(d.who, 0.6));
             }
             if d.strand && a < 0.42 {
                 let n = &self.drops[(i + 1).min(self.drops.len() - 1)];
@@ -217,7 +252,10 @@ impl Fluid {
                 let l = e.distance(p);
                 let k = (1.0 - a / 0.42) * (1.0 - l / 1.7);
                 if k > 0.0 {
-                    spot(p, e, size * 0.85, channel(d.who, 0.75 * k));
+                    // thin in the middle, about to tear
+                    let m = (p + e) * 0.5 - Vec3::Y * 0.12 * l;
+                    let w = size * 0.8;
+                    brush.band(&[(p, w, 0.55 * k), (m, w * 0.55, 0.42 * k), (e, w, 0.55 * k)], d.who);
                 }
             }
         }
@@ -227,18 +265,18 @@ impl Fluid {
             let v = m.vel.clamp_length_max(26.0);
             let s = m.size * 1.75;
             let ph = m.id as f32 * 2.1;
-            spot(m.pos - v * 0.012, m.pos, s, channel(who, 1.1));
+            brush.spot(m.pos - v * 0.012, m.pos, s, channel(who, 1.1));
             for k in 0..3 {
                 let a = f.t * (3.1 + k as f32) + ph + k as f32 * 2.1;
                 let o = (right * a.cos() + up * (a * 1.3).sin()) * s * 0.55;
-                spot(m.pos + o, m.pos + o, s * 0.6, channel(who, 0.6));
+                brush.spot(m.pos + o, m.pos + o, s * 0.6, channel(who, 0.6));
             }
             let tail = 2 + (m.pull * 6.0) as usize;
             for k in 1..=tail {
                 let u = k as f32 / tail as f32;
                 let w = (up * (f.t * 21.0 + k as f32 * 1.4 + ph).sin()) * 0.04 * u;
                 let q = m.pos - v * (0.035 + 0.02 * m.pull) * k as f32 * 0.6 + w;
-                spot(q + v * 0.012, q, s * lerp(0.75, 0.25, u), channel(who, 0.75));
+                brush.spot(q + v * 0.012, q, s * lerp(0.75, 0.25, u), channel(who, 0.75));
             }
         }
         // ---- blows: jets that shoot out and tear off, still moving a little while the world stands
@@ -261,67 +299,79 @@ impl Fluid {
                 } else {
                     smooth(0.0, 0.3, vic.fill + 0.12)
                 };
-                let n = 7 + (pw * 13.0) as u32;
+                let n = 9 + (pw * 12.0) as u32;
                 let base = if *who == h.hit.victim { h.hit.dir } else { -h.hit.dir };
                 let base = base.y.atan2(base.x);
-                for i in 0..n {
-                    let k = |j: u32| hash((h.hit.t * 1000.0) as u32 * 31 + i * 17 + j + *who as u32 * 501);
-                    let off = (k(1) - 0.5) * TAU * 0.92;
-                    let long = 0.35 + 0.65 * (off * 0.5).cos().powi(2);
-                    let l = (0.55 + 2.7 * pw * pw) * long * (0.45 + 0.75 * k(2)) * if big { 1.35 } else { 1.0 };
+                let mut before: Option<(Vec3, Vec3, f32)> = None;
+                for i in 0..=n {
+                    let k = |j: u32| hash((h.hit.t * 1000.0) as u32 * 31 + (i % n) * 17 + j + *who as u32 * 501);
+                    // fingers of a crown, at uneven angles, longest where the blow went
+                    let off = ((i as f32 + 0.75 * k(1)) / n as f32 - 0.5) * TAU;
+                    let long = 0.30 + 0.70 * (off * 0.5).cos().powi(2);
+                    let l = (0.50 + 2.5 * pw * pw) * long * (0.35 + 0.95 * k(2)) * if big { 1.3 } else { 1.0 };
                     let dir = right * (base + off).cos() + up * (base + off).sin();
-                    let bend = up * -(a * a * 9.0) + right.cross(up) * 0.0;
+                    let turn = up * dir.dot(right) - right * dir.dot(up);
                     let head = l * (1.0 - (-a * 26.0).exp());
-                    let tail = l * smooth(0.03, 0.30, a) * 1.02;
+                    let tail = l * smooth(0.0, 0.26, a) * 1.02;
                     if head - tail < 0.02 {
+                        before = None;
                         continue;
                     }
-                    let r = (0.055 + 0.15 * pw * k(3)) * wet * (1.0 - smooth(0.12, 0.4, a) * 0.6);
-                    for j in 0..6 {
-                        let u0 = lerp(tail, head, j as f32 / 6.0);
-                        let u1 = lerp(tail, head, (j + 1) as f32 / 6.0);
-                        let p = |u: f32| h.hit.pos + dir * u + bend * (u / l) + up * ((u * 7.0 + k(4) * 6.0).sin() * 0.02 * u);
-                        spot(
-                            p(u0),
-                            p(u1),
-                            r * lerp(1.15, 0.42, u0 / l),
-                            channel(*who, 0.8),
-                        );
+                    let r = (0.045 + 0.13 * pw * k(3)) * wet * (1.0 - smooth(0.10, 0.4, a) * 0.6);
+                    let p = |u: f32| {
+                        let v = u / l;
+                        h.hit.pos + dir * u + turn * ((k(4) - 0.5) * 0.55 * v * u) - Vec3::Y * (a * a * 9.0 * v)
+                    };
+                    let line: Vec<(Vec3, f32, f32)> = (0..=8)
+                        .map(|j| {
+                            let v = j as f32 / 8.0;
+                            // a neck behind the head of each finger
+                            let w = lerp(1.25, 0.30, v.powf(0.7)) + 0.10 * (v * 14.0 + k(5) * 6.0 + a * 12.0).sin();
+                            (p(lerp(tail, head, v)), r * w, 0.42)
+                        })
+                        .collect();
+                    brush.band(&line, *who);
+                    let e = p(head);
+                    brush.spot(e, e, r * 0.85, channel(*who, 0.75));
+                    // the skin between two fingers, sagging inwards, soon torn
+                    let here = (p(lerp(tail, head, 0.35)), p(lerp(tail, head, 0.62)), r);
+                    if let Some(q) = before {
+                        let tear = 1.0 - smooth(0.05, 0.15 + 0.12 * k(6), a);
+                        for (x, y, g) in [(q.0, here.0, 1.0), (q.1, here.1, 0.75)] {
+                            let m = (x + y) * 0.5;
+                            let m = m + (h.hit.pos - m) * 0.24;
+                            let w = (q.2 + r) * 0.75 * g;
+                            brush.band(&[(x, w, 0.40 * tear), (m, w * 0.6, 0.36 * tear), (y, w, 0.40 * tear)], *who);
+                        }
                     }
-                    spot(
-                        h.hit.pos + dir * head + bend,
-                        h.hit.pos + dir * head + bend,
-                        r * 0.95,
-                        channel(*who, 0.9),
-                    );
+                    before = Some(here);
                 }
             }
             if big {
-                self.wave(&mut spot, f, h.hit.pos, a);
+                self.wave(&mut brush, f, h.hit.pos, a);
             }
         }
         // ---- strokes: what is thrown off the weapon
         for r in &f.ribbons {
             let fill = f.fighters[r.fighter].fill;
-            for w in r.points.windows(2) {
-                let k = (1.0 - w[1].2 / 0.12).max(0.0);
-                if k <= 0.0 {
-                    continue;
-                }
-                // a sheet near the weapon, torn into threads and drops behind it
-                for j in 0..11u32 {
-                    let z = 0.12 + 0.88 * j as f32 / 10.0;
-                    let id = |i: u32| hash(i * 7 + j * 131 + r.fighter as u32 * 17);
-                    let at = (t - w[1].2) * 95.0;
-                    let n = lerp(id(at as u32), id(at as u32 + 1), at.fract());
-                    let (p, q) = (w[0].0.lerp(w[0].1, z), w[1].0.lerp(w[1].1, z));
-                    let gone = (1.0 - k) * 1.25;
-                    let a = (0.25 + 0.75 * fill.min(1.0)) * smooth(gone - 0.25, gone + 0.25, 0.25 + 0.75 * n) * (0.35 + 0.65 * z);
-                    let s = 0.085 * (0.5 + 0.5 * k) * (0.6 + 0.5 * n);
-                    if a > 0.05 {
-                        spot(p, q, s, channel(r.fighter, 0.34 * a));
-                    }
-                }
+            // a sheet near the weapon, torn into threads and drops behind it
+            for j in 0..10u32 {
+                let z = 0.16 + 0.84 * j as f32 / 9.0;
+                let line: Vec<(Vec3, f32, f32)> = r
+                    .points
+                    .iter()
+                    .map(|w| {
+                        let k = (1.0 - w.2 / 0.125).max(0.0);
+                        let id = |i: u32| hash(i * 7 + j * 131 + r.fighter as u32 * 17);
+                        let at = (t - w.2) * 70.0;
+                        let n = lerp(id(at as u32), id(at as u32 + 1), smooth(0.0, 1.0, at.fract()));
+                        let gone = (1.0 - k) * 1.2;
+                        let a = (0.25 + 0.75 * fill.min(1.0)) * smooth(gone - 0.25, gone + 0.25, 0.2 + 0.8 * n) * (0.35 + 0.65 * z);
+                        let wide = w.0.distance(w.1) * 0.145;
+                        (w.0.lerp(w.1, z), wide * (0.45 + 0.55 * k) * (0.65 + 0.5 * n), 0.23 * a)
+                    })
+                    .collect();
+                brush.band(&line, r.fighter);
             }
         }
         // ---- charging: the wet of the deck rises and winds into him
@@ -340,7 +390,7 @@ impl Fluid {
                     vec3(q.x, q.y.max(0.04), q.z)
                 };
                 let s = (0.03 + 0.05 * k(3)) * smooth(0.0, 0.15, u) * smooth(1.0, 0.85, u) * smooth(0.0, 0.25, b.charge);
-                spot(p(r, a), p(r + 0.10 + 0.25 * u, a - 0.13), s, channel(1, 0.95));
+                brush.spot(p(r, a), p(r + (0.02 + 0.22 * u) * run, a - 0.02 - 0.11 * run), s, channel(1, 0.95));
             }
         }
         if let Some((p, a)) = f.blast {
@@ -352,41 +402,47 @@ impl Fluid {
                 let head = l * (1.0 - (-a * 9.0).exp());
                 let tail = l * smooth(0.02, 0.55, a);
                 let dir = right * th.cos() + up * th.sin();
-                let r = (0.14 + 0.34 * k(2)) * (1.0 - smooth(0.2, 0.7, a) * 0.7);
+                let r = (0.10 + 0.26 * k(2)) * (1.0 - smooth(0.2, 0.7, a) * 0.7);
                 if head > tail {
-                    for j in 0..6 {
-                        let u = |j: usize| lerp(tail, head, j as f32 / 6.0);
-                        spot(p + dir * u(j), p + dir * u(j + 1), r * lerp(1.0, 0.3, u(j) / l), channel(0, 0.7));
-                    }
+                    let turn = up * dir.dot(right) - right * dir.dot(up);
+                    let line: Vec<(Vec3, f32, f32)> = (0..=8)
+                        .map(|j| {
+                            let v = j as f32 / 8.0;
+                            let u = lerp(tail, head, v);
+                            (p + dir * u + turn * ((k(3) - 0.5) * 0.4 * u * u / l), r * lerp(1.0, 0.25, v), 0.40)
+                        })
+                        .collect();
+                    brush.band(&line, 0);
+                    let e = line[8].0;
+                    brush.spot(e, e, r * 0.7, channel(0, 0.7));
                 }
             }
         }
     }
 
-    /// The smash: a breaker of light that runs out from the fist.
-    fn wave(&self, spot: &mut impl FnMut(Vec3, Vec3, f32, Color), f: &Frame, p: Vec3, a: f32) {
+    /// The smash: a breaker of light that runs out from the fist, thick at its crest, a thin torn sheet behind.
+    fn wave(&self, brush: &mut Brush, f: &Frame, p: Vec3, a: f32) {
         let (right, up) = f.eye.axes();
-        let far = 0.4 + 6.8 * (1.0 - (-a * 7.5).exp());
-        let thin = 1.0 - smooth(0.06, 0.42, a);
-        for layer in 0..4u32 {
-            let back = layer as f32 * 0.17 * (1.0 + a * 5.0);
-            let mut last: Option<Vec3> = None;
-            for i in 0..=56u32 {
-                let u = i as f32 / 56.0;
-                let th = lerp(-0.62, 1.45, u);
-                let n = (u * 21.0 + layer as f32 * 2.0).sin() * 0.5 + (u * 47.0 + a * 9.0 + layer as f32).sin() * 0.3;
-                let r = (far - back) * (1.0 + 0.10 * n * (0.3 + a * 3.0)) * lerp(1.0, 0.72, u * u);
-                let mut q = p + (right * th.cos() + up * th.sin()) * r.max(0.0);
-                q.y = q.y.max(0.10 + 0.06 * n);
-                if let Some(o) = last {
-                    let lip = (std::f32::consts::PI * u).sin().powf(0.5);
-                    let s = (0.30 - 0.05 * layer as f32) * thin * (0.45 + 0.7 * lip) * (0.75 + 0.4 * n);
-                    if s > 0.02 {
-                        spot(o, q, s, channel(1, 0.36));
-                    }
-                }
-                last = Some(q);
-            }
+        let far = 0.5 + 6.3 * (1.0 - (-a * 7.0).exp());
+        let old = smooth(0.05, 0.30, a);
+        for layer in 0..9u32 {
+            let b = layer as f32 / 8.0;
+            let line: Vec<(Vec3, f32, f32)> = (0..=64u32)
+                .map(|i| {
+                    let u = i as f32 / 64.0;
+                    let th = lerp(-0.70, 1.55, u);
+                    let n = (u * 17.0 + b * 3.0).sin() * 0.5 + (u * 41.0 - a * 6.0 + b * 7.0).sin() * 0.32 + (u * 83.0).sin() * 0.18;
+                    let lip = (std::f32::consts::PI * (u * 0.9 + 0.08)).sin().max(0.0);
+                    // fingers run ahead of the crest
+                    let r = far * (1.0 - b * (0.14 + 0.30 * old)) * (1.0 + (0.05 + 0.13 * old) * n * (1.0 - b)) * (0.62 + 0.38 * lip);
+                    let mut q = p + (right * th.cos() * 1.1 + up * th.sin() * 0.85) * r;
+                    q.y = q.y.max(0.10 + 0.05 * n);
+                    let tear = smooth(old * 1.15 - 0.22, old * 1.15 + 0.12, 0.55 + 0.45 * n + 0.25 * (1.0 - b));
+                    let k = if layer == 0 { 0.62 } else { 0.30 * (1.0 - 0.6 * b) };
+                    (q, far * lerp(0.055, 0.07, b) * lip.sqrt() * (1.0 - 0.7 * old) + 0.02, k * tear * (1.0 - smooth(0.24, 0.36, a)))
+                })
+                .collect();
+            brush.band(&line, 1);
         }
     }
 
@@ -398,7 +454,7 @@ impl Fluid {
         for (i, d) in self.drops.iter().enumerate() {
             let Some(l) = d.land else { continue };
             let a = t - d.born - l;
-            let life = 3.6 + 3.0 * hash(i as u32 * 3);
+            let life = 2.2 + 2.2 * hash(i as u32 * 3);
             if a < 0.0 || a > life {
                 continue;
             }

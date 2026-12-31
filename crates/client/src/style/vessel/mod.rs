@@ -410,7 +410,7 @@ impl Style for Vessel {
         e.set_tonemap_white(5.0);
         e.set_glow_enabled(true);
         e.set_glow_blend_mode(GlowBlendMode::ADDITIVE);
-        e.set_glow_intensity(0.55);
+        e.set_glow_intensity(0.42);
         e.set_glow_strength(1.0);
         e.set_glow_bloom(0.0);
         e.set_glow_hdr_bleed_threshold(0.9);

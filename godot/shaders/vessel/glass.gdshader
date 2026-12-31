@@ -162,8 +162,8 @@ void fragment() {
 	float en = 0.0;      // strength of the light inside
 	vec3 hu = tint;
 	float full = clamp(fill, 0.0, 1.0);
-	float heat = 0.25 + 0.75 * smoothstep(0.75, 1.0, fill) + over * 1.1 + gulp * 0.35 + charge * 0.5;
-	float power = 1.0 + gulp * 0.5 + hurt * 1.0 + over * 0.75 + charge * 0.4;
+	float heat = 0.25 + 0.75 * smoothstep(0.75, 1.0, fill) + over * 0.35 + gulp * 0.35 + charge * 0.25;
+	float power = 1.0 + gulp * 0.5 + hurt * 1.0 + over * 0.10 + charge * 0.15;
 	float wet_part = 0.0;
 	float under = smoothstep(-0.004, 0.004, S - wp.y) * step(0.01, fill);
 	if (glass && fill > 0.01) {
@@ -219,7 +219,9 @@ void fragment() {
 	float band = texture(noise, vec3(rest.x * 1.7, rest.y * 5.0, rest.z * 1.7) + n1.xyz * 0.8).x;
 	float smoke = smoothstep(0.38, 0.62, band);
 	float clear = mix(0.16, 1.0, id.z * 0.5 + 0.5 * smoke) * smoothstep(0.10, 0.80, ndv);
-	clear = mix(clear, 1.0, 0.45 * smoothstep(0.8, 1.25, fill));
+	clear = mix(clear, 1.0, 0.25 * smoothstep(0.8, 1.1, fill));
+	// under pressure plates darken against the glare in the gaps between them
+	clear *= 1.0 - 0.35 * over * id.y;
 	clear *= 1.0 - dirt * 0.65;
 	clear *= mix(1.0, 0.5, seam * (1.0 - crack));
 	float gone = 0.0;
@@ -250,7 +252,7 @@ void fragment() {
 	// light from the own floor and from behind makes the edge of the figure
 	float rim = pow(1.0 - ndv, 3.0) * smoothstep(-0.5, 0.6, N.y + 0.25 * N.x);
 	vec3 c = base * (dif + 0.05) * ao + F * sky * ao * (1.0 - 0.6 * dirt) + spc * mix(F * 1.6, vec3(0.5), 0.06);
-	c += vec3(0.42, 0.52, 0.52) * rim * (0.35 + 0.65 * n2.w) * (1.0 - 0.5 * rough);
+	c += vec3(0.42, 0.54, 0.54) * (0.35 + 1.1 * smoothstep(0.0, 0.8, N.x * 0.8 + N.y * 0.5)) * rim * (0.35 + 0.65 * n2.w) * (1.0 - 0.5 * rough);
 	c += tint * pow(1.0 - ndv, 2.6) * 0.16;
 	if (glass) {
 		// broken edges catch what light there is
@@ -261,7 +263,7 @@ void fragment() {
 		float near_l = under + (1.0 - under) * exp(-max(wp.y - S, 0.0) / 0.22);
 		float ember = 0.10 * exp(-c1.z * 5.0) + 0.02;   // a rest of light, always, near the heart
 		float g = max(near_l * step(0.01, fill), ember) + hurt * 0.7;
-		c += neon(tint, crack * g * (2.0 + 1.6 * smoothstep(0.7, 1.0, fill) * under + 2.5 * over + 1.5 * hurt));
+		c += neon(tint, crack * g * (2.0 + 1.6 * smoothstep(0.7, 1.0, fill) * under + 1.6 * over + 1.5 * hurt));
 		c += tint * seam * g * 0.35;
 	} else {
 		// iron and cloth take it up later, from the heart outwards

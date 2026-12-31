@@ -152,29 +152,31 @@ pub fn shatter(o: &mut Tris, plates: &[Plate], pos: &[Vec3], nrm: &[Vec3], from:
     }
 }
 
-/// A splinter: a long flat pyramid.
+/// A splinter: a thin broken plate with four or five uneven corners.
 fn splinter(o: &mut Tris, at: Vec3, q: Quat, l: f32, w: f32, c: [f32; 3], seed: f32) {
-    let v = [
-        vec3(-l, 0.0, 0.0),
-        vec3(l * 0.2, w, 0.0),
-        vec3(l, -w * 0.2, 0.0),
-        vec3(-l * 0.1, -w, 0.0),
-        vec3(0.0, 0.0, w * 0.5),
-    ]
-    .map(|p| at + q * p);
-    for (a, b) in [(0, 1), (1, 2), (2, 3), (3, 0)] {
-        let n = (v[b] - v[a]).cross(v[4] - v[a]).normalize_or(Vec3::Y);
-        let i: Vec<i32> = [(a, 1.0), (b, 1.0), (4, 0.0)]
-            .iter()
-            .map(|(k, e)| o.vertex(v[*k], n, Color::from_rgba(c[0], c[1], c[2], *e), (seed, 0.0)))
-            .collect();
-        o.i.extend(i);
-    }
-    let n = (v[1] - v[0]).cross(v[2] - v[0]).normalize_or(Vec3::Y);
-    let i: Vec<i32> = (0..4)
-        .map(|k| o.vertex(v[k], -n, Color::from_rgba(c[0], c[1], c[2], 0.9), (seed, 0.0)))
+    let r = |k: u32| hash((seed * 65_536.0) as u32 * 3 + k);
+    let n = 4 + (r(0) * 2.0) as usize;
+    let ring: Vec<Vec3> = (0..n)
+        .map(|i| {
+            let a = (i as f32 + 0.8 * r(i as u32 + 1)) / n as f32 * std::f32::consts::TAU;
+            let k = 0.55 + 0.6 * r(i as u32 + 11);
+            at + q * vec3(a.cos() * l * k, a.sin() * w * k * 1.6, 0.0)
+        })
         .collect();
-    o.i.extend([i[0], i[2], i[1], i[0], i[3], i[2]]);
+    let up = q * Vec3::Z;
+    for s in [1.0, -1.0] {
+        let m = o.vertex(at + up * (s * w * 0.14), up * s, Color::from_rgba(c[0], c[1], c[2], 0.3), (seed, 0.0));
+        let e: Vec<i32> = ring
+            .iter()
+            .map(|p| {
+                let n = (up * s + (*p - at).normalize_or(up) * 0.5).normalize();
+                o.vertex(*p, n, Color::from_rgba(c[0], c[1], c[2], 0.92), (seed, 0.0))
+            })
+            .collect();
+        for i in 0..n {
+            o.i.extend([m, e[i], e[(i + 1) % n]]);
+        }
+    }
 }
 
 /// Splinters of every blow, and those that rain down at the end.

@@ -24,7 +24,7 @@ void fragment() {
 	if (skin < 0.002 && push < 0.01 && t < 0.02) { discard; }
 	vec2 e = vec2(2.2 / px.x, 2.2 / px.y);
 	vec2 g = vec2(sum(SCREEN_UV + vec2(e.x, 0.0)) - sum(SCREEN_UV - vec2(e.x, 0.0)), sum(SCREEN_UV - vec2(0.0, e.y)) - sum(SCREEN_UV + vec2(0.0, e.y)));
-	float thick = 1.0 - exp(-max(t - 0.3, 0.0) * 1.1);
+	float thick = 1.0 - exp(-max(t - 0.3, 0.0) * 0.55);
 	vec3 n = normalize(vec3(-g * 1.5 * (1.0 - thick * 0.6), 0.55));
 	vec3 q = f / max(t, 0.001);
 	float ink = smoothstep(0.42, 0.62, texture(noise, vec3(SCREEN_UV * vec2(aspect, 1.0) * 2.2 - g * 0.05, now * 0.12)).x * 0.6 + texture(noise, vec3(SCREEN_UV * vec2(aspect, 1.0) * 7.0, now * 0.2)).x * 0.4);
@@ -35,8 +35,8 @@ void fragment() {
 	vec3 V = normalize(view * vec3(0.0, 0.0, 1.0));
 	vec3 rf = reflect(-V, wn);
 	float fr = 0.03 + 0.97 * pow(1.0 - n.z, 4.0);
-	float core = smoothstep(0.25, 0.95, thick);
-	vec3 c = back * mix(vec3(0.75), hu, 0.7) * (1.0 - thick) + neon(hu, 0.30 + 0.9 * thick + 2.2 * core * core);
+	float core = smoothstep(0.45, 1.0, thick);
+	vec3 c = back * mix(vec3(0.75), hu, 0.7) * (1.0 - thick) + neon(hu, 0.22 + 1.15 * thick + 1.9 * core * core);
 	c += hu * smoothstep(0.50, 0.34, t) * 0.35;
 	c += env(rf, 0.05) * (fr + 0.05) * 1.2;
 	ALBEDO = mix(back * (1.0 + push * 0.35), c, skin);

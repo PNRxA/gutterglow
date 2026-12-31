@@ -67,17 +67,17 @@ vec3 env(vec3 d, float r) {
 	float a = atan(d.x, d.z);
 	c *= 1.0 - (1.0 - r) * 0.65 * smoothstep(0.55, 0.75, sin(a * 11.0) * 0.5 + 0.5) * step(-0.1, d.y);
 	// flood bank, behind right above
-	c += vec3(4.6, 5.6, 5.4) * soft_box(d, normalize(vec3(0.42, 0.40, -0.81)), normalize(vec3(0.81, 0.0, 0.42)), vec2(0.34, 0.09), r);
+	c += vec3(15.0, 19.0, 18.5) * soft_box(d, normalize(vec3(0.42, 0.40, -0.81)), normalize(vec3(0.81, 0.0, 0.42)), vec2(0.34, 0.09), r);
 	// row of old tubes over the watcher's head, two of them dead
 	vec3 t = normalize(vec3(-0.35, 0.72, 0.60));
 	vec3 tr = normalize(vec3(0.86, 0.0, 0.50));
 	float tubes = soft_box(d, t, tr, vec2(0.85, 0.035), r) + 0.8 * soft_box(d, normalize(t + vec3(0.0, -0.17, 0.0)), tr, vec2(0.6, 0.025), r);
 	float x = dot(d, tr) / max(dot(d, t), 0.05);
 	tubes *= 1.0 - (1.0 - r) * smoothstep(0.03, 0.02, abs(fract(x * 2.4) - 0.5));
-	c += vec3(1.9, 2.15, 1.8) * tubes;
+	c += vec3(11.0, 12.6, 11.0) * tubes;
 	// tall gap between containers, left; a warm window low right
-	c += vec3(0.75, 1.0, 1.05) * soft_box(d, normalize(vec3(-0.93, 0.10, 0.22)), normalize(vec3(0.22, 0.0, 0.93)), vec2(0.10, 0.75), r);
-	c += vec3(0.85, 0.72, 0.42) * soft_box(d, normalize(vec3(0.86, 0.02, 0.45)), normalize(vec3(-0.45, 0.0, 0.86)), vec2(0.13, 0.10), r);
+	c += vec3(3.4, 4.6, 4.8) * soft_box(d, normalize(vec3(-0.93, 0.10, 0.22)), normalize(vec3(0.22, 0.0, 0.93)), vec2(0.10, 0.75), r);
+	c += vec3(5.0, 4.2, 2.4) * soft_box(d, normalize(vec3(0.86, 0.02, 0.45)), normalize(vec3(-0.45, 0.0, 0.86)), vec2(0.13, 0.10), r);
 	return c;
 }
 float ggx(float nh, float a) {

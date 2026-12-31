@@ -104,7 +104,7 @@ void fragment() {
 			vec3 hu = q.r * mix(hue[0], hue[1], ink) + q.g * mix(hue[2], hue[3], ink) + q.b * vec3(0.85, 1.0, 0.8);
 			float rim = smoothstep(line + 0.16, line + 0.02, amount);
 			float deep = clamp((amount - line) * 1.2, 0.0, 1.0);
-			c = mix(c, neon(hu, 0.16 + 0.50 * deep + 0.40 * rim) + r * fr * 0.6 + spc * 0.3, liquid * 0.94);
+			c = mix(c, neon(hu, 0.10 + 0.34 * deep + 0.24 * rim) + r * fr * 0.6 + spc * 0.3, liquid * 0.94);
 			c += hu * smoothstep(0.0, line, amount) * (1.0 - liquid) * 0.10;
 		}
 		// worn bright rim at the edge one falls from

@@ -25,7 +25,7 @@ void fragment() {
 			if (i == 1 || i == 2) { continue; }
 			vec3 l = normalize(LP[i] - wp);
 			float s = max(dot(r, l), 0.0);
-			c += LC[i] * (pow(s, 900.0) * 0.12 + pow(s, 60.0) * 0.0025);
+			c += LC[i] * (pow(s, 500.0) * 0.020 + pow(s, 50.0) * 0.0022);
 		}
 		ALBEDO = haze(c * (0.6 + 0.4 * b.z), cam, wp);
 	}
