@@ -6,6 +6,7 @@ pub use gutterglow_stage::body::Shape;
 use gutterglow_stage::show::{Cast, Frame, Sampling};
 
 mod plain;
+mod vessel;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Scene {
@@ -68,6 +69,8 @@ pub fn by_name(n: &str) -> Option<Box<dyn Style>> {
             heart: true,
             ..Default::default()
         }),
+        "vessel" => Box::new(vessel::Vessel::default()),
+        "vessel-calm" => Box::new(vessel::Vessel::calm()),
         _ => return None,
     })
 }

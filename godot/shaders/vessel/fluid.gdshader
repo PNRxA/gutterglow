@@ -1,0 +1,46 @@
+shader_type spatial;
+render_mode unshaded, cull_disabled, blend_mix, depth_draw_never, depth_test_disabled;
+#include "common.gdshaderinc"
+// Loose liquid over the picture: skin, refraction, glints. And the push of a big blow through wet air.
+uniform sampler2D field : filter_linear, repeat_disable;
+uniform sampler2D screen : hint_screen_texture, filter_linear, repeat_disable;
+uniform vec3 hue[4];
+uniform vec4 shock = vec4(0.0);   // place on the screen, radius (of the height), strength
+uniform vec2 px;
+varying mat3 view;
+void vertex() {
+	POSITION = vec4(VERTEX.xy, 1.0, 1.0);
+	view = mat3(INV_VIEW_MATRIX);
+}
+float sum(vec2 u) { return dot(texture(field, u).rgb, vec3(1.0)); }
+void fragment() {
+	vec3 f = texture(field, SCREEN_UV).rgb;
+	float t = f.r + f.g + f.b;
+	float aspect = px.x / px.y;
+	vec2 s = (SCREEN_UV - shock.xy) * vec2(aspect, 1.0);
+	float r = length(s);
+	float push = shock.w * exp(-pow((r - shock.z) / 0.035, 2.0)) * step(0.001, shock.w);
+	float skin = smoothstep(0.30, 0.36, t);
+	if (skin < 0.002 && push < 0.01 && t < 0.02) { discard; }
+	vec2 e = vec2(2.2 / px.x, 2.2 / px.y);
+	vec2 g = vec2(sum(SCREEN_UV + vec2(e.x, 0.0)) - sum(SCREEN_UV - vec2(e.x, 0.0)), sum(SCREEN_UV - vec2(0.0, e.y)) - sum(SCREEN_UV + vec2(0.0, e.y)));
+	float thick = 1.0 - exp(-max(t - 0.3, 0.0) * 1.1);
+	vec3 n = normalize(vec3(-g * 1.5 * (1.0 - thick * 0.6), 0.55));
+	vec3 q = f / max(t, 0.001);
+	float ink = smoothstep(0.42, 0.62, texture(noise, vec3(SCREEN_UV * vec2(aspect, 1.0) * 2.2 - g * 0.05, now * 0.12)).x * 0.6 + texture(noise, vec3(SCREEN_UV * vec2(aspect, 1.0) * 7.0, now * 0.2)).x * 0.4);
+	vec3 hu = q.r * mix(hue[0], hue[1], ink) + q.g * mix(hue[2], hue[3], ink) + q.b * vec3(0.82, 1.0, 0.78);
+	vec2 bent = SCREEN_UV - n.xy * vec2(1.0, -1.0) * 0.022 * skin + normalize(s + 1e-5) * vec2(1.0 / aspect, 1.0) * push * 0.018;
+	vec3 back = texture(screen, bent).rgb;
+	vec3 wn = normalize(view * n);
+	vec3 V = normalize(view * vec3(0.0, 0.0, 1.0));
+	vec3 rf = reflect(-V, wn);
+	float fr = 0.03 + 0.97 * pow(1.0 - n.z, 4.0);
+	float core = smoothstep(0.25, 0.95, thick);
+	vec3 c = back * mix(vec3(0.75), hu, 0.7) * (1.0 - thick) + hu * (0.55 + 1.3 * thick) + (hu * 0.5 + 0.5) * core * 1.7;
+	c += hu * smoothstep(0.52, 0.34, t) * 0.5;
+	c += env(rf, 0.05) * (fr + 0.05) * 1.2;
+	ALBEDO = mix(back * (1.0 + push * 0.35), c, skin);
+	ALPHA = max(skin, clamp(push * 2.0, 0.0, 1.0));
+	// a little of it hangs as vapour
+	if (skin < 0.5 && push < 0.01) { ALBEDO = mix(hu * 0.8, ALBEDO, skin); ALPHA = max(skin, min(t * 0.35, 0.10)); }
+}
