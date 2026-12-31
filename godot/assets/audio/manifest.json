@@ -1,0 +1,681 @@
+{
+ "version": 1,
+ "licence": "Not MIT: see LICENSE-AUDIO.md",
+ "source": "ElevenLabs",
+ "auditioned": false,
+ "sounds": {
+  "move/step_light": {
+   "category": "move",
+   "use": "light footstep",
+   "files": [
+    "res://assets/audio/move/step_light_01.ogg",
+    "res://assets/audio/move/step_light_02.ogg",
+    "res://assets/audio/move/step_light_03.ogg",
+    "res://assets/audio/move/step_light_04.ogg"
+   ],
+   "seconds": [
+    0.3623,
+    0.3623,
+    0.3573,
+    0.3772
+   ],
+   "volume_db": -7,
+   "loop": false,
+   "prompt": "A quick light footstep of a thin-soled boot on wet concrete, a small splash, short and crisp. Dry close recording, one event, starts instantly, silent background, no music, no voice.",
+   "made_from": [
+    "move/step_light"
+   ]
+  },
+  "move/step_heavy": {
+   "category": "move",
+   "use": "heavy footstep",
+   "files": [
+    "res://assets/audio/move/step_heavy_01.ogg",
+    "res://assets/audio/move/step_heavy_02.ogg",
+    "res://assets/audio/move/step_heavy_03.ogg",
+    "res://assets/audio/move/step_heavy_04.ogg"
+   ],
+   "seconds": [
+    0.5413,
+    0.5119,
+    0.5558,
+    0.5459
+   ],
+   "volume_db": -4,
+   "loop": false,
+   "prompt": "A very heavy boot stomping once on a wet rusty steel grating, deep thud with a short dull metal clank. Dry close recording, one event, starts instantly, silent background, no music, no voice.",
+   "made_from": [
+    "move/step_heavy"
+   ]
+  },
+  "move/jump": {
+   "category": "move",
+   "use": "jump off",
+   "files": [
+    "res://assets/audio/move/jump_01.ogg",
+    "res://assets/audio/move/jump_02.ogg",
+    "res://assets/audio/move/jump_03.ogg"
+   ],
+   "seconds": [
+    0.3207,
+    0.3174,
+    0.2974
+   ],
+   "volume_db": -5,
+   "loop": false,
+   "prompt": "A person pushing off wet concrete to jump: a short boot scrape and a quick rush of cloth and air. Dry close recording, one event, starts instantly, silent background, no music, no voice.",
+   "made_from": [
+    "move/jump"
+   ]
+  },
+  "move/land_light": {
+   "category": "move",
+   "use": "light landing",
+   "files": [
+    "res://assets/audio/move/land_light_01.ogg",
+    "res://assets/audio/move/land_light_02.ogg",
+    "res://assets/audio/move/land_light_03.ogg"
+   ],
+   "seconds": [
+    0.3373,
+    0.3573,
+    0.4072
+   ],
+   "volume_db": -6,
+   "loop": false,
+   "prompt": "Two light boots landing on a wet concrete floor, a tight thud with a small splash. Dry close recording, one event, starts instantly, silent background, no music, no voice.",
+   "made_from": [
+    "move/land_light"
+   ]
+  },
+  "move/land_heavy": {
+   "category": "move",
+   "use": "heavy landing",
+   "files": [
+    "res://assets/audio/move/land_heavy_01.ogg",
+    "res://assets/audio/move/land_heavy_02.ogg",
+    "res://assets/audio/move/land_heavy_03.ogg"
+   ],
+   "seconds": [
+    0.5917,
+    0.5119,
+    0.5768
+   ],
+   "volume_db": 0,
+   "loop": false,
+   "prompt": "A huge heavy body landing on wet concrete, a deep booming thump, grit and water spraying. Dry close recording, one event, starts instantly, silent background, no music, no voice.",
+   "made_from": [
+    "move/land_heavy"
+   ]
+  },
+  "move/dash": {
+   "category": "move",
+   "use": "ground dash",
+   "files": [
+    "res://assets/audio/move/dash_01.ogg",
+    "res://assets/audio/move/dash_02.ogg",
+    "res://assets/audio/move/dash_03.ogg"
+   ],
+   "seconds": [
+    0.4421,
+    0.4271,
+    0.482
+   ],
+   "volume_db": -2,
+   "loop": false,
+   "prompt": "A sudden fast dash past the ear: a sharp burst of air with a wet boot scuff and faint electric fizz. Dry close recording, one event, starts instantly, silent background, no music, no voice.",
+   "made_from": [
+    "move/dash"
+   ]
+  },
+  "move/skid": {
+   "category": "move",
+   "use": "skid, turn, stop",
+   "files": [
+    "res://assets/audio/move/skid_01.ogg",
+    "res://assets/audio/move/skid_02.ogg",
+    "res://assets/audio/move/skid_03.ogg"
+   ],
+   "seconds": [
+    0.6267,
+    0.5967,
+    0.5618
+   ],
+   "volume_db": -5,
+   "loop": false,
+   "prompt": "Boots skidding to a stop on wet gritty concrete, a short rough scraping slide with water hiss. Dry close recording, one event, starts instantly, silent background, no music, no voice.",
+   "made_from": [
+    "move/skid"
+   ]
+  },
+  "move/dodge": {
+   "category": "move",
+   "use": "air dodge",
+   "files": [
+    "res://assets/audio/move/dodge_01.ogg",
+    "res://assets/audio/move/dodge_02.ogg",
+    "res://assets/audio/move/dodge_03.ogg"
+   ],
+   "seconds": [
+    0.2176,
+    0.1727,
+    0.2026
+   ],
+   "volume_db": -3,
+   "loop": false,
+   "prompt": "A quick bright airy swish past the ear, like a silk ribbon whipped fast, with an electric shimmer. Dry close recording, one event, starts instantly, silent background, no music, no voice.",
+   "prompt_of_takes_1_to_6": "A quick airy evasive swish in mid-air, soft hollow whoosh with a phasing shimmer, very short. Dry close recording, one event, starts instantly, silent background, no music, no voice.",
+   "made_from": [
+    "move/dodge"
+   ]
+  },
+  "move/cloth": {
+   "category": "move",
+   "use": "cloth flutter",
+   "files": [
+    "res://assets/audio/move/cloth_01.ogg",
+    "res://assets/audio/move/cloth_02.ogg",
+    "res://assets/audio/move/cloth_03.ogg"
+   ],
+   "seconds": [
+    0.3972,
+    0.472,
+    0.4455
+   ],
+   "volume_db": -10,
+   "loop": false,
+   "prompt": "A ragged long coat flapping hard once in the wind, heavy wet cloth flutter. Dry close recording, one event, starts instantly, silent background, no music, no voice.",
+   "made_from": [
+    "move/cloth"
+   ]
+  },
+  "swing/light": {
+   "category": "swing",
+   "use": "pole swing",
+   "files": [
+    "res://assets/audio/swing/light_01.ogg",
+    "res://assets/audio/swing/light_02.ogg",
+    "res://assets/audio/swing/light_03.ogg",
+    "res://assets/audio/swing/light_04.ogg"
+   ],
+   "seconds": [
+    0.2326,
+    0.2575,
+    0.2575,
+    0.2425
+   ],
+   "volume_db": -5,
+   "loop": false,
+   "prompt": "A long thin metal pole whipped very fast through air, a sharp thin whistling whoosh, no impact. Dry close recording, one event, starts instantly, silent background, no music, no voice.",
+   "made_from": [
+    "swing/light"
+   ]
+  },
+  "swing/heavy": {
+   "category": "swing",
+   "use": "scrap fist swing",
+   "files": [
+    "res://assets/audio/swing/heavy_01.ogg",
+    "res://assets/audio/swing/heavy_02.ogg",
+    "res://assets/audio/swing/heavy_03.ogg",
+    "res://assets/audio/swing/heavy_04.ogg"
+   ],
+   "seconds": [
+    0.5967,
+    0.5668,
+    0.492,
+    0.487
+   ],
+   "volume_db": -2,
+   "loop": false,
+   "prompt": "A giant fist of scrap metal swung through air, a deep heavy slow whoosh with a slight metal rattle, no impact. Dry close recording, one event, starts instantly, silent background, no music, no voice.",
+   "made_from": [
+    "swing/heavy"
+   ]
+  },
+  "hit/light": {
+   "category": "hit",
+   "use": "light hit",
+   "files": [
+    "res://assets/audio/hit/light_01.ogg",
+    "res://assets/audio/hit/light_02.ogg",
+    "res://assets/audio/hit/light_03.ogg",
+    "res://assets/audio/hit/light_04.ogg"
+   ],
+   "seconds": [
+    0.3872,
+    0.3722,
+    0.3573,
+    0.3064
+   ],
+   "volume_db": -3,
+   "loop": false,
+   "prompt": "A quick hard punch landing, a tight snappy smack with a dry thud, fighting game impact. Dry close recording, one event, starts instantly, silent background, no music, no voice.",
+   "made_from": [
+    "hit/heavy",
+    "hit/light"
+   ]
+  },
+  "hit/medium": {
+   "category": "hit",
+   "use": "medium hit",
+   "files": [
+    "res://assets/audio/hit/medium_01.ogg",
+    "res://assets/audio/hit/medium_02.ogg",
+    "res://assets/audio/hit/medium_03.ogg",
+    "res://assets/audio/hit/medium_04.ogg"
+   ],
+   "seconds": [
+    0.4321,
+    0.3922,
+    0.477,
+    0.4421
+   ],
+   "volume_db": -1,
+   "loop": false,
+   "prompt": "A strong body blow with a steel pipe, a hard crack and a thick bassy thump, fighting game impact. Dry close recording, one event, starts instantly, silent background, no music, no voice.",
+   "made_from": [
+    "hit/heavy",
+    "hit/medium"
+   ]
+  },
+  "hit/heavy": {
+   "category": "hit",
+   "use": "heavy hit",
+   "files": [
+    "res://assets/audio/hit/heavy_01.ogg",
+    "res://assets/audio/hit/heavy_02.ogg",
+    "res://assets/audio/hit/heavy_03.ogg",
+    "res://assets/audio/hit/heavy_04.ogg"
+   ],
+   "seconds": [
+    0.7165,
+    0.7155,
+    0.7314,
+    0.6965
+   ],
+   "volume_db": 1,
+   "loop": false,
+   "prompt": "A brutal smash by a massive iron fist, an explosive crunching crack with a huge deep bass thump, fighting game heavy impact. Dry close recording, one event, starts instantly, silent background, no music, no voice.",
+   "made_from": [
+    "hit/heavy"
+   ]
+  },
+  "hit/block": {
+   "category": "hit",
+   "use": "blocked",
+   "files": [
+    "res://assets/audio/hit/block_01.ogg",
+    "res://assets/audio/hit/block_02.ogg",
+    "res://assets/audio/hit/block_03.ogg"
+   ],
+   "seconds": [
+    0.5419,
+    0.492,
+    0.6506
+   ],
+   "volume_db": -3,
+   "loop": false,
+   "prompt": "Heavy scrap steel striking thick steel plate, a hard loud clang, short dull ring, blocked blow. Dry close recording, one event, starts instantly, silent background, no music, no voice.",
+   "made_from": [
+    "hit/block",
+    "hit/medium"
+   ]
+  },
+  "hit/launcher": {
+   "category": "hit",
+   "use": "uppercut that sends up",
+   "files": [
+    "res://assets/audio/hit/launcher_01.ogg",
+    "res://assets/audio/hit/launcher_02.ogg",
+    "res://assets/audio/hit/launcher_03.ogg"
+   ],
+   "seconds": [
+    0.7813,
+    0.7464,
+    0.7851
+   ],
+   "volume_db": 0,
+   "loop": false,
+   "prompt": "A powerful uppercut impact, a punchy thump followed at once by a rising whoosh of air going up. Dry close recording, one event, starts instantly, silent background, no music, no voice.",
+   "made_from": [
+    "hit/launcher",
+    "move/dash"
+   ]
+  },
+  "hit/slam": {
+   "category": "hit",
+   "use": "ground slam",
+   "files": [
+    "res://assets/audio/hit/slam_01.ogg",
+    "res://assets/audio/hit/slam_02.ogg",
+    "res://assets/audio/hit/slam_03.ogg"
+   ],
+   "seconds": [
+    1.1334,
+    1.1334,
+    1.1983
+   ],
+   "volume_db": 2,
+   "loop": false,
+   "prompt": "A colossal metal fist slamming into a concrete floor, an earth-shaking boom, concrete cracking, debris scattering and settling. Dry close recording, one event, starts instantly, silent background, no music, no voice.",
+   "made_from": [
+    "hit/slam"
+   ]
+  },
+  "hit/grab": {
+   "category": "hit",
+   "use": "grab",
+   "files": [
+    "res://assets/audio/hit/grab_01.ogg",
+    "res://assets/audio/hit/grab_02.ogg",
+    "res://assets/audio/hit/grab_03.ogg"
+   ],
+   "seconds": [
+    0.3922,
+    0.402,
+    0.3722
+   ],
+   "volume_db": -3,
+   "loop": false,
+   "prompt": "A loud hard grab: leather and chain snatched and yanked tight in a steel grip, sharp slap, chain crunch. Dry close recording, one event, starts instantly, silent background, no music, no voice.",
+   "prompt_of_takes_1_to_6": "A hand grabbing a thick leather coat hard and clenching, a sharp cloth snatch with a metal grip click. Dry close recording, one event, starts instantly, silent background, no music, no voice.",
+   "made_from": [
+    "hit/grab"
+   ]
+  },
+  "light/pickup": {
+   "category": "light",
+   "use": "mote of light picked up (pitched up in a run)",
+   "files": [
+    "res://assets/audio/light/pickup_01.ogg",
+    "res://assets/audio/light/pickup_02.ogg",
+    "res://assets/audio/light/pickup_03.ogg",
+    "res://assets/audio/light/pickup_04.ogg",
+    "res://assets/audio/light/pickup_05.ogg",
+    "res://assets/audio/light/pickup_06.ogg",
+    "res://assets/audio/light/pickup_07.ogg",
+    "res://assets/audio/light/pickup_08.ogg"
+   ],
+   "seconds": [
+    0.5971,
+    0.5971,
+    0.5971,
+    0.5971,
+    0.5971,
+    0.5807,
+    0.4879,
+    0.4343
+   ],
+   "volume_db": -7,
+   "loop": false,
+   "order": "rising: play one after the other in a run",
+   "prompt": "A tiny glass chime struck once, pure clear high note with a small electric sparkle, short bright decay. Dry close recording, one event, starts instantly, silent background, no music, no voice.",
+   "made_from": [
+    "light/pickup"
+   ]
+  },
+  "light/fill": {
+   "category": "light",
+   "use": "fill goes up a step",
+   "files": [
+    "res://assets/audio/light/fill_01.ogg",
+    "res://assets/audio/light/fill_02.ogg",
+    "res://assets/audio/light/fill_03.ogg"
+   ],
+   "seconds": [
+    0.7971,
+    0.7971,
+    0.7971
+   ],
+   "volume_db": -5,
+   "loop": false,
+   "prompt": "A loud electric zap that swells into a bright buzzing neon glow with a rising glassy tone, powerful and saturated. Dry close recording, one event, starts instantly, silent background, no music, no voice.",
+   "prompt_of_takes_1_to_6": "A neon tube flickering on: a short electric zap swelling into a warm bright buzz, then fading. Dry close recording, one event, starts instantly, silent background, no music, no voice.",
+   "made_from": [
+    "light/charge",
+    "light/fill",
+    "light/pickup"
+   ]
+  },
+  "light/full": {
+   "category": "light",
+   "use": "filled to the top: ignition",
+   "files": [
+    "res://assets/audio/light/full.ogg"
+   ],
+   "seconds": [
+    1.5
+   ],
+   "volume_db": 1,
+   "loop": false,
+   "prompt": "A giant neon sign igniting: a hard electric snap, a surge of rising power and a brilliant humming glow with glassy overtones. Dry close recording, one event, starts instantly, silent background, no music, no voice.",
+   "made_from": [
+    "big/impact",
+    "light/charge",
+    "light/fill",
+    "light/full",
+    "light/pickup"
+   ]
+  },
+  "light/spill": {
+   "category": "light",
+   "use": "light spills out when struck",
+   "files": [
+    "res://assets/audio/light/spill_01.ogg",
+    "res://assets/audio/light/spill_02.ogg",
+    "res://assets/audio/light/spill_03.ogg"
+   ],
+   "seconds": [
+    1.2332,
+    1.2083,
+    1.1883
+   ],
+   "volume_db": -5,
+   "loop": false,
+   "prompt": "Glass beads and electric sparks bursting out and scattering across a floor, bright, fizzing, falling in pitch. Dry close recording, one event, starts instantly, silent background, no music, no voice.",
+   "made_from": [
+    "light/pickup",
+    "light/spill"
+   ]
+  },
+  "light/clash": {
+   "category": "light",
+   "use": "two full fighters locked: sustained",
+   "files": [
+    "res://assets/audio/light/clash.ogg"
+   ],
+   "seconds": [
+    4.0
+   ],
+   "volume_db": -1,
+   "loop": true,
+   "loop_start_s": 0.0,
+   "loop_end_s": 4.0,
+   "prompt": "Two high-voltage arcs grinding against each other, intense continuous crackling electric buzz with straining metal, constant level, no fade. Close recording, starts instantly, silent background, no music, no voice.",
+   "made_from": [
+    "light/charge",
+    "light/clash"
+   ]
+  },
+  "light/charge": {
+   "category": "light",
+   "use": "big smash charging",
+   "files": [
+    "res://assets/audio/light/charge_01.ogg",
+    "res://assets/audio/light/charge_02.ogg"
+   ],
+   "seconds": [
+    1.6,
+    1.6
+   ],
+   "volume_db": -2,
+   "loop": false,
+   "prompt": "A deep heavy bass drone rising steadily in pitch and strength like a turbine winding up, distorted electric growl, crackling, tense, ending at its peak. Dry close recording, one event, starts instantly, silent background, no music, no voice.",
+   "prompt_of_takes_1_to_6": "An electric generator charging up, a deep hum rising steadily in pitch and strength to a screaming tense peak, crackling. Dry close recording, one event, starts instantly, silent background, no music, no voice.",
+   "made_from": [
+    "light/charge"
+   ]
+  },
+  "big/impact": {
+   "category": "big",
+   "use": "the huge hit",
+   "files": [
+    "res://assets/audio/big/impact_01.ogg",
+    "res://assets/audio/big/impact_02.ogg",
+    "res://assets/audio/big/impact_03.ogg"
+   ],
+   "seconds": [
+    1.7021,
+    1.4727,
+    1.2881
+   ],
+   "volume_db": 0,
+   "loop": false,
+   "prompt": "A cinematic colossal impact: a sharp explosive crack at once, enormous sub bass boom, shattering glass and electric discharge, dark rumbling tail. Dry close recording, one event, starts instantly, silent background, no music, no voice.",
+   "made_from": [
+    "big/impact",
+    "hit/heavy"
+   ]
+  },
+  "big/launch": {
+   "category": "big",
+   "use": "fighter sent flying",
+   "files": [
+    "res://assets/audio/big/launch_01.ogg",
+    "res://assets/audio/big/launch_02.ogg",
+    "res://assets/audio/big/launch_03.ogg"
+   ],
+   "seconds": [
+    1.0386,
+    0.8561,
+    0.921
+   ],
+   "volume_db": -4,
+   "loop": false,
+   "prompt": "A body shot away at huge speed, a violent roaring rush of air like a rocket passing, falling away into the distance. Dry close recording, one event, starts instantly, silent background, no music, no voice.",
+   "made_from": [
+    "big/launch",
+    "swing/heavy"
+   ]
+  },
+  "big/ko": {
+   "category": "big",
+   "use": "KO: out over the border",
+   "files": [
+    "res://assets/audio/big/ko_01.ogg",
+    "res://assets/audio/big/ko_02.ogg"
+   ],
+   "seconds": [
+    2.3107,
+    2.3008
+   ],
+   "volume_db": 0,
+   "loop": false,
+   "prompt": "A massive explosion of electric light: a thunderous blast at once with high-voltage lightning, deep bass, bright shimmering energy raining down. Dry close recording, one event, starts instantly, silent background, no music, no voice.",
+   "made_from": [
+    "big/impact",
+    "big/ko",
+    "light/pickup"
+   ]
+  },
+  "big/win": {
+   "category": "big",
+   "use": "victory",
+   "files": [
+    "res://assets/audio/big/win.ogg"
+   ],
+   "seconds": [
+    2.3906
+   ],
+   "volume_db": -2,
+   "loop": false,
+   "prompt": "A dark triumphant synth sting: one heavy distorted industrial bass hit with a bright neon synthesizer chord ringing out in F minor, fading. Close recording, starts instantly, silent background, no music, no voice.",
+   "made_from": [
+    "big/impact",
+    "big/win",
+    "light/pickup"
+   ]
+  },
+  "weapon/pole_clatter": {
+   "category": "weapon",
+   "use": "pole knocks or falls",
+   "files": [
+    "res://assets/audio/weapon/pole_clatter_01.ogg",
+    "res://assets/audio/weapon/pole_clatter_02.ogg",
+    "res://assets/audio/weapon/pole_clatter_03.ogg"
+   ],
+   "seconds": [
+    0.7614,
+    0.8162,
+    0.8312
+   ],
+   "volume_db": -7,
+   "loop": false,
+   "prompt": "A long hollow steel pole clattering on concrete, two quick metallic bounces with a hollow ring. Dry close recording, one event, starts instantly, silent background, no music, no voice.",
+   "made_from": [
+    "weapon/pole_clatter"
+   ]
+  },
+  "weapon/scrap_creak": {
+   "category": "weapon",
+   "use": "scrap fist flexes",
+   "files": [
+    "res://assets/audio/weapon/scrap_creak_01.ogg",
+    "res://assets/audio/weapon/scrap_creak_02.ogg",
+    "res://assets/audio/weapon/scrap_creak_03.ogg"
+   ],
+   "seconds": [
+    1.4028,
+    1.3729,
+    1.1983
+   ],
+   "volume_db": -9,
+   "loop": false,
+   "prompt": "A mass of rusty scrap metal flexing, a low groaning creak with small plates rattling. Dry close recording, one event, starts instantly, silent background, no music, no voice.",
+   "made_from": [
+    "weapon/scrap_creak"
+   ]
+  },
+  "ambience/rainy_night": {
+   "category": "ambience",
+   "use": "bed under everything",
+   "files": [
+    "res://assets/audio/ambience/rainy_night.ogg"
+   ],
+   "seconds": [
+    28.0
+   ],
+   "volume_db": -10,
+   "loop": true,
+   "loop_start_s": 0.0,
+   "loop_end_s": 28.0,
+   "prompt": "Derelict industrial district on a rainy night: steady rain on concrete and tin roofs, dripping gutters, the low electric hum and faint buzz of a broken neon sign nearby, distant city rumble. Even level, no thunder, no voices, no music, no vehicles passing.",
+   "made_from": [
+    "ambience/neon_hum",
+    "ambience/rainy_night"
+   ]
+  },
+  "music/fight": {
+   "category": "music",
+   "use": "fight music",
+   "files": [
+    "res://assets/audio/music/fight.ogg"
+   ],
+   "seconds": [
+    48.0
+   ],
+   "volume_db": -7,
+   "loop": true,
+   "loop_start_s": 6.85714,
+   "loop_end_s": 48.0,
+   "bpm": 140,
+   "meter": 4,
+   "key": "D minor (measured)",
+   "prompt": "Original instrumental, no vocals. Dark industrial breakbeat for a street fight in a rainy ruined city at night. 140 BPM, strict steady tempo, 4/4, F minor. Hard chopped grimy breakbeat drums, heavy distorted bass riff, clanging metal percussion, buzzing detuned synth stabs, tense and aggressive. Full energy from the very first beat, no intro, no build-up, no breakdown, no ending, no fade-out, even intensity throughout so that it can loop.",
+   "made_from": [
+    "music/fight"
+   ]
+  }
+ }
+}
