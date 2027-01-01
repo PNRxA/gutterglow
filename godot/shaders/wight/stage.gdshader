@@ -61,10 +61,14 @@ void fragment() {
 	c = mix(c, air, far * 0.93);
 	// down to the water everything drowns in haze
 	c = mix(c, haze_at(vec3(w.x, -6.0, 0.0)) * 0.8, smoothstep(-1.2, -5.0, w.y) * 0.75);
+	// far away things are only a little darker than the fog behind them, and stand in it up to the waist
+	float deep = smoothstep(-26.0, -50.0, w.z);
+	float veil = mix(0.0, 0.80, deep) + (1.0 - mix(0.0, 0.80, deep)) * smoothstep(3.5, -4.5, w.y) * smoothstep(-12.0, -40.0, w.z) * 0.9;
+	c = mix(c, sky_at(behind(w, CAMERA_POSITION_WORLD), time), veil);
 	// the dead lamp over there has something in it after all
 	if (swing > 0.5) {
 		float e = distance(w, vec3(1.0, 4.4, -20.2));
-		c += lamp1_hue * stir * (0.5 * exp(-e * e * 0.12) + 0.05 * exp(-e * 0.3)) * (0.75 + 0.25 * sin(time * 47.0)) * (0.25 + 1.0 * line * (0.4 + 0.6 * rim)) * (0.7 - 0.5 * m.y);
+		c += stir_hue * stir * (0.5 * exp(-e * e * 0.12) + 0.05 * exp(-e * 0.3)) * (0.75 + 0.25 * sin(time * 47.0)) * (0.25 + 1.0 * line * (0.4 + 0.6 * rim)) * (0.7 - 0.5 * m.y);
 	}
 	ALBEDO = c;
 }

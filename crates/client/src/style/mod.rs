@@ -16,6 +16,8 @@ pub enum Scene {
     Lineup,
     /// key poses floating in rows, no stage
     Sheet,
+    /// the wights, one after the other (`gutterglow_stage::forms`)
+    Forms,
 }
 
 /// One drawn fighter: the mesh is posed and sent before `Style::frame` is called.
@@ -70,6 +72,7 @@ pub fn by_name(n: &str) -> Option<Box<dyn Style>> {
             ..Default::default()
         }),
         "wight" => Box::new(wight::Wight::default()),
+        "wight-shapes" => Box::new(wight::Wight::shapes()),
         "wight-calm" => Box::new(wight::Wight::calm()),
         _ => return None,
     })

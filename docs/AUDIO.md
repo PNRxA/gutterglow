@@ -19,6 +19,10 @@ Effects are mono, the two beds stereo. Within a category the files are matched t
 | `light/clash` | 1 | loop, 4 s: two full fighters locked |
 | `light/charge` | 2 | 1.6 s rising, its peak is its end: the blow follows |
 | `big/impact`, `launch`, `ko`, `win` | 3, 3, 2, 1 | the huge hit; being sent away; over the border; victory |
+| `big/transform` | 2 | a fighter becomes a wight: wood and wire strain for 0.28 s, then it breaks |
+| `wight/vane_creak`, `vane_gone`, `vane_lance` | 3, 3, 2 | Vane as a wight sways; is suddenly somewhere else; the long needle |
+| `wight/imago_unfold`, `imago_flutter`, `imago_shut` | 2, 3, 2 | Imago's wings come out; flutter; shut like a mouth |
+| `wight/fray_rattle`, `fray_skitter`, `fray_whip` | 3, 3, 2 | Fray's bones; many legs in a burst; the bone whip |
 | `weapon/pole_clatter`, `scrap_creak` | 3, 3 | the weapons themselves |
 | `ambience/rainy_night` | 1 | loop, 28 s: rain, distant city, neon hum |
 | `music/fight` | 1 | 140 BPM, D minor by measurement, 28 bars (48 s). Full from the first beat; bars 5 to 28 repeat |
@@ -45,5 +49,5 @@ Read on 2026-12-31. A reading of the terms, not legal advice. The account is on 
 repositories. The owner decided to keep them here; `LICENSE-AUDIO.md` grants nobody any use outside the game.
 
 ## Credits spent
-`tools/audiogen/ledger.json`: 233 takes, 6,397 credits. The music's share (2,644) is reckoned at 13.75 credits a second, because the
+`tools/audiogen/ledger.json`: 285 takes, 7,201 credits. The music's share (2,644) is reckoned at 13.75 credits a second, because the
 service does not report it.

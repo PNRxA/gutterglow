@@ -1,6 +1,7 @@
 //! `wight`: ink-black engraved figures; light grows through them in veins, and too much of it makes something else of them.
 mod data;
 mod figure;
+mod forms;
 mod fx;
 mod stage;
 
@@ -22,8 +23,12 @@ use gutterglow_stage::vec3;
 pub struct Wight {
     /// softer bursts, for those who cannot take flashes
     reduced_flash: bool,
+    /// black shapes on a pale ground, nothing else: for judging silhouettes
+    shapes: bool,
     extra: Vec<Extra>,
     skins: Vec<Skin>,
+    /// empty shapes that somebody has left behind: whose, and its skin
+    husks: Vec<(usize, Skin)>,
     fx: Option<Fx>,
     /// everything that knows the haze and the two lights in it
     air: Vec<Gd<ShaderMaterial>>,
@@ -45,6 +50,12 @@ fn full(root: &mut Gd<godot::classes::Node3D>, m: &Gd<ShaderMaterial>) {
 }
 
 impl Wight {
+    pub fn shapes() -> Self {
+        Self {
+            shapes: true,
+            ..Self::default()
+        }
+    }
     pub fn calm() -> Self {
         Self {
             reduced_flash: true,
@@ -63,7 +74,12 @@ impl Wight {
 
 impl Style for Wight {
     fn shape(&self, f: &Frame, i: usize) -> Shape {
-        figure::shape(f, i)
+        let b = &f.fighters[i];
+        let s = forms::State::new(f, b, i);
+        if s.over <= 0.0 && s.wight <= 0.0 {
+            return Shape::default();
+        }
+        forms::of(b.who).shape(&s)
     }
 
     fn material(&mut self, _: usize, _: &Cast) -> Gd<ShaderMaterial> {
@@ -92,15 +108,25 @@ impl Style for Wight {
 
         let mut sky = shader("wight/sky", &[]);
         sky.set_render_priority(-100);
-        full(w.root, &sky);
+        if !self.shapes {
+            full(w.root, &sky);
+        }
         self.air.push(sky);
-        if w.scene != Scene::Sheet {
-            let fight = w.scene == Scene::Fight;
+        if self.shapes {
+            e.set_bg_color(Color::from_rgb(0.62, 0.62, 0.58));
+            e.set_glow_enabled(false);
+        }
+        if w.scene != Scene::Sheet && !self.shapes {
+            // the wights need the room
+            let alone = w.scene == Scene::Forms;
+            let fight = matches!(w.scene, Scene::Fight | Scene::Forms);
             self.solid(w, 0.0, &|l| {
                 stage::slab(l);
                 stage::behind(l);
                 if fight {
-                    stage::platforms(l);
+                    if !alone {
+                        stage::platforms(l);
+                    }
                     stage::before(l);
                 }
             });
@@ -131,18 +157,23 @@ impl Style for Wight {
         ink.set_render_priority(4);
         let mut hot = shader("wight/hot", &[]);
         hot.set_render_priority(6);
+        let grown = shader("wight/grown", &[]);
         let mut fx = Fx {
+            flesh: Layer::new(w.root, &grown),
             ink: Layer::new(w.root, &ink),
             hot: Layer::new(w.root, &hot),
             calm: self.reduced_flash,
         };
-        for l in [&mut fx.ink, &mut fx.hot] {
+        self.air.push(grown);
+        for l in [&mut fx.ink, &mut fx.hot, &mut fx.flesh] {
             l.node.set_extra_cull_margin(16000.0);
         }
         self.fx = Some(fx);
         let mut lens = shader("wight/lens", &[]);
         lens.set_render_priority(100);
-        full(w.root, &lens);
+        if !self.shapes {
+            full(w.root, &lens);
+        }
         self.air.push(lens);
     }
 
@@ -154,16 +185,32 @@ impl Style for Wight {
             s.draw(w.cast, &self.extra[f.fighters[i].who], f, i);
         }
         let mut wake = 0.0f32;
+        let mut stir = [0.0; 3];
         let mut lamps = vec![];
-        for s in self.skins.iter().take(2) {
+        // the two brightest light the place
+        let bright = |s: &Skin| {
+            s.body
+                .as_ref()
+                .map_or(0.0, |b| if b.gone { -1.0 } else { b.fill + s.wight })
+        };
+        let mut by: Vec<&Skin> = self.skins.iter().collect();
+        if w.scene != Scene::Fight {
+            by.sort_by(|a, b| bright(b).total_cmp(&bright(a)));
+        }
+        for s in by.into_iter().take(2) {
             let Some(b) = &s.body else { continue };
             let h = s.heart(&w.cast.models[b.who]);
             let on = if b.gone || w.scene == Scene::Lineup {
                 0.0
             } else {
-                smooth(0.0, 1.0, b.fill) * 0.7 + 0.35 * s.over + 0.9 * s.wight
+                (smooth(0.0, 1.0, b.fill) * 0.7 + 0.35 * s.over)
+                    * if w.scene == Scene::Forms { 0.55 } else { 1.0 }
+                    + if b.who == 1 { 0.9 } else { 0.25 } * s.wight
             };
-            wake = wake.max(s.wight);
+            if s.wight > wake {
+                wake = s.wight;
+                stir = hue(b.who, 0.0, 1.0);
+            }
             lamps.push((
                 Vector4::new(h.x, h.y, h.z + 0.2, on),
                 col(hue(b.who, 0.0, s.wight)),
@@ -175,7 +222,11 @@ impl Style for Wight {
                 m.set_shader_parameter(&format!("lamp{i}_hue"), &c.to_variant());
             }
             m.set_shader_parameter("time", &f.t.to_variant());
+            if self.shapes {
+                m.set_shader_parameter("shape_only", &1.0f32.to_variant());
+            }
             m.set_shader_parameter("stir", &wake.to_variant());
+            m.set_shader_parameter("stir_hue", &col(stir).to_variant());
         }
         let (right, up) = f.eye.axes();
         let v = View {
@@ -184,6 +235,44 @@ impl Style for Wight {
             up,
             px: 2.0 * (f.eye.fov.to_radians() * 0.5).tan() / w.size.1.max(1.0),
         };
+        for (_, h) in &mut self.husks {
+            h.hide();
+        }
+        let mut used = vec![];
+        for (b, age) in &f.ghosts {
+            let free = |k: &usize| self.husks[*k].0 == b.who && !used.contains(k);
+            let k = match (0..self.husks.len()).find(free) {
+                Some(k) => k,
+                None => {
+                    let s = Skin::new(w.root, &w.cast.models[b.who], &self.extra[b.who], b.who);
+                    self.air.push(s.mat.clone());
+                    self.husks.push((b.who, s));
+                    self.husks.len() - 1
+                }
+            };
+            used.push(k);
+            let mut b = b.clone();
+            b.gone = false;
+            let st = forms::State::new(f, &b, usize::MAX);
+            let shape = forms::of(b.who).shape(&st);
+            w.cast.reshape(&mut b, &shape);
+            self.husks[k]
+                .1
+                .leave(w.cast, &self.extra[b.who], f, &b, *age);
+            if let Some(fx) = &mut self.fx {
+                fx.grow(w.cast, &self.husks[k].1, &v);
+            }
+        }
+        if self.shapes {
+            for s in &mut self.skins {
+                s.bone_mat
+                    .set_shader_parameter("shape_only", &1.0f32.to_variant());
+            }
+            if let Some(fx) = &mut self.fx {
+                fx.hot.node.set_visible(false);
+                fx.ink.node.set_visible(false);
+            }
+        }
         if let Some(fx) = &mut self.fx {
             fx.frame(
                 w.cast,
@@ -191,7 +280,7 @@ impl Style for Wight {
                 &self.skins,
                 f,
                 &v,
-                w.scene == Scene::Fight,
+                matches!(w.scene, Scene::Fight | Scene::Forms),
             );
         }
     }

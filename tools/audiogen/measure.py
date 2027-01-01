@@ -34,7 +34,7 @@ def main():
             attack = np.nonzero(e > e.max() * 10 ** (-10 / 20))[0][0] * n / SR
             if head > .012:
                 no(f"starts {head * 1000:.0f} ms late")
-            if name.startswith(BLOWS) and attack > .012:
+            if name.startswith(BLOWS) and name != "big/transform" and attack > .012:
                 no(f"attack takes {attack * 1000:.0f} ms")
             p, f = np.abs(np.fft.rfft(m)) ** 2, np.fft.rfftfreq(len(m), 1 / SR)
             low = p[f < 150].sum() / p.sum()

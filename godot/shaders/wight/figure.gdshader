@@ -17,7 +17,10 @@ uniform float over = 0.0;
 uniform float wight = 0.0;
 uniform float shown = 0.0;
 uniform float time = 0.0;
+uniform float shape_only = 0.0;      // for judging silhouettes
 uniform float facing = 1.0;
+uniform float sign = 1.0;
+uniform float ghost = 0.0;            // an empty shape: comes down and frays
 
 varying flat float part;
 varying float way;
@@ -32,6 +35,7 @@ void vertex() {
 	open = CUSTOM1.x;
 	torn = CUSTOM1.w;
 	rest = CUSTOM2.xyz;
+	VERTEX.y -= ghost * ghost * (0.5 + 0.12 * VERTEX.y);
 	nw = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz;
 }
 
@@ -39,6 +43,9 @@ void fragment() {
 	// a mirrored figure turns its triangles round
 	bool outside = FRONT_FACING == (facing > 0.0);
 	vec4 a = texture(tex_a, UV);
+	if (ghost > 0.0 && noise3(rest * vec3(23.0, 5.0, 23.0) / size) * 0.7 + 0.3 * a.b < ghost * 1.25 - 0.12) {
+		discard;
+	}
 	vec4 b = texture(tex_b, UV);
 	bool head = part > 0.5 && part < 1.5 || part > 5.5 && part < 6.5;
 	bool cloth = part > 2.5 && part < 3.5;
@@ -115,13 +122,14 @@ void fragment() {
 		c = h * (0.03 + 0.10 * wight) + h * vein * 0.6;
 	}
 
+	c += bone * line * 0.35 * step(0.001, ghost) + tint * 0.10 * pow(1.0 - face, 2.0) * step(0.001, ghost);
 	// the sign that says who it is; an ember when he is empty
 	if (part > 6.5 && part < 7.5) {
 		float on = 0.5 + 0.5 * smoothstep(0.2, 0.6, fill);
-		c = mix(tint * 0.8, vec3(1.0), 0.12) * (0.55 + 0.75 * on) * (1.0 - 0.5 * a.b * step(0.4, a.b));
+		c = mix(tint * 0.8, vec3(1.0), 0.12) * (0.55 + 0.75 * on) * (1.0 - 0.5 * a.b * step(0.4, a.b)) * sign;
 	}
 	// struck: the skin goes black and the bones are seen through it
 	c *= 1.0 - 0.92 * smoothstep(0.25, 0.8, hurt) * (1.0 - wight);
 	c += h * pow(1.0 - face, 2.5) * smoothstep(0.2, 0.8, hurt) * 1.6;
-	ALBEDO = c;
+	ALBEDO = mix(c, vec3(0.002), shape_only);
 }

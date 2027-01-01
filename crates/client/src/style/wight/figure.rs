@@ -7,14 +7,14 @@ use godot::obj::{EngineEnum, Gd, NewAlloc, NewGd};
 use godot::prelude::{
     PackedFloat32Array, PackedInt32Array, PackedVector2Array, PackedVector3Array,
 };
-use gutterglow_stage::body::Shape;
 use gutterglow_stage::ease::{hash, smooth};
 use gutterglow_stage::fight::Kind;
 use gutterglow_stage::mesh::Model;
 use gutterglow_stage::show::{Body, Cast, Frame};
-use gutterglow_stage::{Affine3A, Mat3A, Vec3, Vec3A};
+use gutterglow_stage::{Affine3A, Vec3, Vec3A};
 
 use super::data::Extra;
+use super::forms::{State, of};
 use crate::kit::{custom_format, shader, v3};
 
 pub type Rgb = [f32; 3];
@@ -33,9 +33,11 @@ pub fn jerk(t: f32, fps: f32, seed: u32) -> f32 {
 }
 
 /// Overdraft and wight, each 0..1.
-pub fn gone(f: &Frame, i: usize) -> (f32, f32) {
-    let b = &f.fighters[i];
+pub fn gone(f: &Frame, b: &Body) -> (f32, f32) {
     let mut over = smooth(1.0, 1.22, b.fill);
+    if let Some(w) = b.wight {
+        return (over, w);
+    }
     if f.t == 0.0 && f.hits.is_empty() {
         // a line-up: --fill=1.3 is overdraft, 1.6 the wight
         return (over, smooth(1.35, 1.6, b.fill));
@@ -67,183 +69,6 @@ pub fn gone(f: &Frame, i: usize) -> (f32, f32) {
     (over, wight)
 }
 
-pub fn shape(f: &Frame, i: usize) -> Shape {
-    let (over, wight) = gone(f, i);
-    if over <= 0.0 && wight <= 0.0 {
-        return Shape::default();
-    }
-    let big = f.fighters[i].who == 1;
-    // the glove's fingers are as thick as arms already
-    let glove = if big { 0.62 } else { 1.0 };
-    let o = Shape {
-        arm: [1.12; 2],
-        fore: [1.18, 1.22],
-        hand: [1.0, 1.12],
-        finger: [1.0 + 0.9 * glove, 2.0],
-        neck: 1.35,
-        thin: 0.86,
-        cloth: 1.15,
-        strips: 1.9,
-        claw: 0.95,
-        ..Shape::default()
-    }
-    .part(over);
-    let smash = f.hits.iter().any(|h| h.hit.kind == Kind::Smash);
-    let w = Shape {
-        arm: [1.42, 1.60],
-        fore: [1.42, 1.72],
-        hand: [1.0, 1.5],
-        finger: [1.0 + 1.35 * glove, 2.7],
-        neck: 2.6,
-        head: 0.86,
-        torso: if big { 1.22 } else { 1.12 },
-        leg: if big { 1.30 } else { 1.12 },
-        thin: if big { 0.56 } else { 0.72 },
-        cloth: 1.45,
-        strips: 3.0,
-        reach: if smash { 0.55 } else { 1.0 },
-        claw: 1.0,
-    };
-    let mut s = mix(&o, &w, wight);
-    // limbs are pulled at from inside
-    let j = |n: u32, a: f32| 1.0 + a * wight * jerk(f.t, 22.0, n) * hash((f.t * 5.0) as u32 + n);
-    for k in 0..2 {
-        s.arm[k] *= j(k as u32, 0.16);
-        s.fore[k] *= j(3 + k as u32, 0.18);
-        s.finger[k] *= j(6 + k as u32, 0.30);
-    }
-    s.neck *= j(9, 0.22);
-    s
-}
-fn mix(a: &Shape, b: &Shape, t: f32) -> Shape {
-    let f = |x: f32, y: f32| x + (y - x) * t;
-    let g = |x: [f32; 2], y: [f32; 2]| [f(x[0], y[0]), f(x[1], y[1])];
-    Shape {
-        arm: g(a.arm, b.arm),
-        fore: g(a.fore, b.fore),
-        hand: g(a.hand, b.hand),
-        finger: g(a.finger, b.finger),
-        neck: f(a.neck, b.neck),
-        head: f(a.head, b.head),
-        torso: f(a.torso, b.torso),
-        leg: f(a.leg, b.leg),
-        thin: f(a.thin, b.thin),
-        cloth: f(a.cloth, b.cloth),
-        strips: f(a.strips, b.strips),
-        reach: f(a.reach, b.reach),
-        claw: f(a.claw, b.claw),
-    }
-}
-
-/// Turns bone `i` and all that hangs on it.
-fn turn(m: &Model, b: &mut [Affine3A], i: usize, about: Vec3A, r: Mat3A) {
-    let mut on = vec![false; b.len()];
-    on[i] = true;
-    for k in 0..b.len() {
-        let p = m.bones[k].parent;
-        if p >= 0 && on[p as usize] {
-            on[k] = true;
-        }
-        if on[k] {
-            b[k] = Affine3A {
-                matrix3: r * b[k].matrix3,
-                translation: about + r * (b[k].translation - about),
-            };
-        }
-    }
-}
-fn axis(a: Vec3A, d: f32) -> Mat3A {
-    Mat3A::from_axis_angle(a.normalize_or(Vec3A::Y).into(), d.to_radians())
-}
-
-/// Joints that no longer mind which way they are made to bend.
-pub fn wrong(m: &Model, body: &mut Body, wight: f32, t: f32, aim: bool) {
-    if wight <= 0.01 {
-        return;
-    }
-    let bone = |n: &str| m.bone(n);
-    let b = &mut body.bones;
-    let j = |n: u32| jerk(t, 20.0, n) * hash((t * 6.0) as u32 * 3 + n);
-    // now and then something in him pulls the whole trunk over
-    let sp = bone("spine");
-    let at = b[sp].translation;
-    let fit = smooth(0.35, 0.6, hash((t * 7.0) as u32 * 5 + 2)) * jerk(t, 7.0, 95).signum();
-    // not while the fist has to be where the blow lands
-    let fit = if aim { fit * 0.15 } else { fit };
-    let r = axis(Vec3A::Z, wight * (19.0 * fit + 3.0 * j(96)))
-        * axis(Vec3A::Y, wight * (24.0 * fit + 6.0 * j(97)));
-    turn(m, b, sp, at, r);
-    for (s, g, flip) in [("r", 1.0, 0.35), ("l", -1.0, 0.95)] {
-        let (up, fo, ha) = (
-            bone(&format!("{s}uparm")),
-            bone(&format!("{s}fore")),
-            bone(&format!("{s}hand")),
-        );
-        // elbows ride up over the line from shoulder to hand
-        let (sh, wr) = (b[up].translation, b[ha].translation);
-        let line = wr - sh;
-        let el = b[fo].translation - sh;
-        let off = el - line * (el.dot(line) / line.length_squared().max(1e-4));
-        // the way that brings the elbow up
-        let want = (Vec3A::Y + Vec3A::Z * 0.3 * g).normalize();
-        let l = line.normalize_or(Vec3A::X);
-        let want = (want - l * want.dot(l)).normalize_or(Vec3A::Y);
-        let have = off.normalize_or(-Vec3A::Y);
-        let a = have.cross(want).dot(l).atan2(have.dot(want)).to_degrees();
-        let a = a * flip * wight + 24.0 * wight * j(20 + up as u32);
-        let r = axis(l, a);
-        turn(m, b, up, sh, r);
-        let back = axis(l, -a * 0.8);
-        turn(m, b, ha, wr, back);
-        turn(
-            m,
-            b,
-            ha,
-            wr,
-            axis(Vec3A::Z, 36.0 * wight * j(40 + ha as u32)),
-        );
-        for f in 0..4u32 {
-            let i = bone(&format!("{s}f{f}a"));
-            let at = b[i].translation;
-            turn(m, b, i, at, axis(l, 30.0 * wight * j(60 + f + up as u32)));
-        }
-        // knees bend backwards
-        let (th, ft) = (bone(&format!("{s}thigh")), bone(&format!("{s}foot")));
-        let (hp, an) = (b[th].translation, b[ft].translation);
-        let l = (an - hp).normalize_or(-Vec3A::Y);
-        let side = if s == "l" { 0.62 } else { 0.12 };
-        let a = 180.0 * side * wight * g + 5.0 * wight * j(80 + th as u32);
-        let r = axis(l, a);
-        let keep = b[ft];
-        turn(m, b, th, hp, r);
-        let undo = keep.matrix3 * b[ft].matrix3.inverse();
-        turn(m, b, ft, an, undo);
-    }
-    // the head hangs over on its long neck, and snaps round
-    let (nk, hd) = (bone("neck"), bone("head"));
-    let at = b[nk].translation;
-    turn(
-        m,
-        b,
-        nk,
-        at,
-        axis(Vec3A::Z, wight * (-14.0 + 30.0 * j(90))) * axis(Vec3A::X, wight * 14.0),
-    );
-    let at = b[hd].translation;
-    let snap = if hash((t * 4.0) as u32 + 11) > 0.55 {
-        1.0
-    } else {
-        0.3
-    };
-    turn(
-        m,
-        b,
-        hd,
-        at,
-        axis(Vec3A::X, wight * (44.0 * snap + 46.0 * j(91))) * axis(Vec3A::Z, wight * 38.0 * j(92)),
-    );
-}
-
 /// One drawn fighter.
 pub struct Skin {
     pub node: Gd<MeshInstance3D>,
@@ -264,6 +89,7 @@ pub struct Skin {
     pub body: Option<Body>,
     pub over: f32,
     pub wight: f32,
+    pub state: Option<State>,
 }
 
 fn node(root: &mut Gd<Node3D>, mat: &Gd<ShaderMaterial>) -> (Gd<MeshInstance3D>, Gd<ArrayMesh>) {
@@ -341,16 +167,39 @@ impl Skin {
             body: None,
             over: 0.0,
             wight: 0.0,
+            state: None,
         }
     }
 
     /// Poses skin and skeleton for this moment.
     pub fn draw(&mut self, cast: &Cast, x: &Extra, f: &Frame, i: usize) {
-        let mut body = f.fighters[i].clone();
+        let b = &f.fighters[i];
+        self.put(cast, x, f, b.clone(), State::new(f, b, i));
+    }
+    /// An empty shape left behind `age` seconds ago, already given its build.
+    pub fn leave(&mut self, cast: &Cast, x: &Extra, f: &Frame, b: &Body, age: f32) {
+        let mut s = State::new(f, b, usize::MAX);
+        s.t -= age;
+        s.held -= age.min(s.held);
+        s.ghost = (age / 1.6).clamp(0.01, 1.0);
+        self.put(cast, x, f, b.clone(), s);
+    }
+    pub fn hide(&mut self) {
+        self.node.set_visible(false);
+        self.bone_node.set_visible(false);
+        self.body = None;
+        self.state = None;
+    }
+    fn put(&mut self, cast: &Cast, x: &Extra, f: &Frame, mut body: Body, s: State) {
+        let b = &body.clone();
+        if body.gone && f.blast.is_none() {
+            self.hide();
+            return;
+        }
         let m = &cast.models[body.who];
-        (self.over, self.wight) = gone(f, i);
-        let aim = f.hits.iter().any(|h| h.hit.kind == Kind::Smash);
-        wrong(m, &mut body, self.wight, f.t, aim);
+        (self.over, self.wight) = (s.over, s.wight);
+        self.state = Some(s);
+        of(body.who).bones(m, &mut body.bones, &s);
         cast.skin(&body, &mut self.pos, &mut self.nrm);
         let t = Transform3D::new(Basis::from_diagonal(body.facing, 1.0, 1.0), v3(body.root));
         // for a moment at the border only the bones are left
@@ -385,11 +234,11 @@ impl Skin {
             .flags(custom_format())
             .done();
 
-        let b = &f.fighters[i];
         let shown = (b.hurt * 1.15 - 0.12)
             .clamp(0.0, 1.0)
             .max(self.wight)
-            .max(last.map_or(0.0, |b| 1.0 - b.1 / 0.15));
+            .max(last.map_or(0.0, |b| 1.0 - b.1 / 0.15))
+            * if s.ghost > 0.0 { 0.0 } else { 1.0 };
         self.bone_node
             .set_visible((!body.gone || last.is_some()) && shown > 0.01);
         self.bone_node.set_transform(t);
@@ -409,7 +258,7 @@ impl Skin {
                 .add_surface_from_arrays(PrimitiveType::TRIANGLES, &a);
         }
         for (k, v) in [
-            ("fill", b.fill),
+            ("fill", if s.ghost > 0.0 { 0.0 } else { b.fill }),
             ("gulp", b.gulp),
             ("hurt", b.hurt),
             ("charge", b.charge),
@@ -418,6 +267,8 @@ impl Skin {
             ("time", f.t),
             ("shown", shown),
             ("facing", b.facing),
+            ("ghost", s.ghost),
+            ("sign", 1.0 - s.wight * (1.0 - of(body.who).sign())),
         ] {
             self.mat.set_shader_parameter(k, &v.to_variant());
             self.bone_mat.set_shader_parameter(k, &v.to_variant());

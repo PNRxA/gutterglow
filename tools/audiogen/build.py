@@ -19,7 +19,7 @@ ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 RAW = os.path.join(ROOT, "out", "audiogen", "raw")
 OUT = os.path.join(ROOT, "godot", "assets", "audio")
 CEILING = -2.0  # dBTP aimed at before the Vorbis encoder, which overshoots a little
-TARGET = {"move": -24, "swing": -22, "hit": -18, "light": -20, "big": -14, "weapon": -22, "ambience": -26, "music": -18}
+TARGET = {"move": -24, "swing": -22, "hit": -18, "light": -20, "big": -14, "weapon": -22, "wight": -19, "ambience": -26, "music": -18}
 used = set()
 
 
@@ -122,6 +122,18 @@ def charge(n, low):
     return dsp.fades(x * (0.12 + 0.88 * t ** 1.6), 0.004, 0.015)
 
 
+def transform(n, crack):
+    """Strain first, then it gives way: the break comes 0.28 s in, under it a fall into the deep."""
+    strain = take("wight/vane_creak", 5, hp=90, ratio=0.62, max_s=0.5, fade=0.05)
+    strain = strain * np.linspace(0.3, 1, len(strain)) ** 1.5
+    return mix((0.55, strain), (1, strike("big/transform", n), 0.28), (0.5, take("big/transform", crack, hp=400, lp=9000), 0.24),
+               (0.45, take("wight/imago_unfold", 5, hp=120, lp=7000), 0.34), (0.9, thump(70, 27, 1.3), 0.28))
+
+
+def whip(n, rattle):
+    return mix((1, strike("wight/fray_whip", n)), (0.55, take("wight/fray_rattle", rattle, hp=300, ratio=1.25), 0.10), (0.4, thump(110, 50, 0.25)))
+
+
 def ko(n, low):
     x = strike("big/ko", n, lp=9000)
     x = x * np.exp(-np.arange(len(x)) / SR / 0.8)
@@ -204,6 +216,16 @@ RECIPES = {
     "big/launch": [lambda n=n: mix((1, S("big/launch", n)), (0.4, bend(T("swing/heavy", 2, hp=80), 1.6, 0.6))) for n in (5, 2, 3)],
     "big/ko": [lambda: ko(3, 5), lambda: ko(7, 6)],
     "big/win": [lambda: mix((1, S("big/win", 6)), (0.7, S("big/impact", 2)), *[(0.12, chime(f), 0.1 * i) for i, f in enumerate((1396.91, 1760.0, 2093.0, 2793.83))])],
+    "big/transform": [lambda: transform(2, 3), lambda: transform(6, 4)],
+    "wight/vane_creak": [lambda n=n, r=r: T("wight/vane_creak", n, hp=70, ratio=r, lp=7000, fade=0.2) for n, r in ((5, 0.8), (4, 0.72), (3, 0.8))],
+    "wight/vane_gone": [lambda n=n: T("wight/vane_gone", n, hp=200, lp=9000, ratio=0.8) for n in (2, 4, 3)],
+    "wight/vane_lance": [lambda n=n, h=h: mix((1, S("wight/vane_lance", n)), (0.5, S("hit/heavy", h, hp=300, max_s=0.3)), (0.5, thump(90, 40, 0.4))) for n, h in ((3, 9), (1, 2))],
+    "wight/imago_unfold": [lambda n=n: T("wight/imago_unfold", n, hp=80, ratio=0.85) for n in (5, 4)],
+    "wight/imago_flutter": [lambda n=n: T("wight/imago_flutter", n, hp=90, ratio=0.85) for n in (2, 4, 5)],
+    "wight/imago_shut": [lambda n=n: mix((1, S("wight/imago_shut", n, ratio=0.7)), (0.35, T("wight/imago_unfold", 4, hp=300, max_s=0.5)), (0.9, thump(85, 36, 0.5))) for n in (3, 4)],
+    "wight/fray_rattle": [lambda n=n: T("wight/fray_rattle", n, hp=120, ratio=0.85) for n in (1, 3, 5)],
+    "wight/fray_skitter": [lambda n=n: T("wight/fray_skitter", n, hp=150, lp=9000, ratio=0.85) for n in (6, 1, 5)],
+    "wight/fray_whip": [lambda: whip(3, 1), lambda: whip(2, 3)],
     "weapon/pole_clatter": [lambda n=n: S("weapon/pole_clatter", n, ratio=0.8) for n in (5, 2, 3)],
     "weapon/scrap_creak": [lambda n=n: T("weapon/scrap_creak", n, hp=70, ratio=0.6, head=-18) for n in (3, 5, 2)],
     "ambience/rainy_night": [ambience],
@@ -214,7 +236,8 @@ LOOPS = {"light/clash", "ambience/rainy_night", "music/fight"}
 VOLUME = {"move/step_light": -7, "move/step_heavy": -4, "move/jump": -5, "move/land_light": -6, "move/land_heavy": 0, "move/dash": -2, "move/skid": -5,
           "move/dodge": -3, "move/cloth": -10, "swing/light": -5, "swing/heavy": -2, "hit/light": -3, "hit/medium": -1, "hit/heavy": 1, "hit/block": -3,
           "hit/launcher": 0, "hit/slam": 2, "hit/grab": -3, "light/pickup": -7, "light/fill": -5, "light/full": 1, "light/spill": -5, "light/clash": -1,
-          "light/charge": -2, "big/launch": -4, "big/win": -2, "weapon/pole_clatter": -7, "weapon/scrap_creak": -9, "ambience/rainy_night": -10, "music/fight": -7}
+          "light/charge": -2, "big/launch": -4, "big/win": -2, "wight/vane_creak": -7, "wight/vane_gone": -5, "wight/vane_lance": 0, "wight/imago_unfold": -3, "wight/imago_flutter": -5,
+          "wight/imago_shut": 1, "wight/fray_rattle": -4, "wight/fray_skitter": -6, "wight/fray_whip": 0, "weapon/pole_clatter": -7, "weapon/scrap_creak": -9, "ambience/rainy_night": -10, "music/fight": -7}
 
 
 def lean(x, most=0.6):

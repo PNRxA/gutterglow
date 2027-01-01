@@ -43,13 +43,18 @@ KINDS = {
     "clash": one("light/clash"), "charge": one("light/charge"),
     "smash": one("big/impact"), "launch": one("big/launch"), "ko": one("big/ko"), "win": one("big/win"),
     "clatter": one("weapon/pole_clatter"), "creak": one("weapon/scrap_creak"),
+    # wights: the change itself; Vane sways, is gone, strikes; Imago's wings; Fray's bones
+    "transform": one("big/transform"), "sway": one("wight/vane_creak"), "blink": one("wight/vane_gone"), "lance": one("wight/vane_lance"),
+    "unfold": one("wight/imago_unfold"), "flutter": one("wight/imago_flutter"), "shut": one("wight/imago_shut"),
+    "rattle": one("wight/fray_rattle"), "skitter": one("wight/fray_skitter"), "whip": one("wight/fray_whip"),
 }
 SAME = {"swing": "whoosh", "impact": "smash", "throw": "launch", "air_dodge": "dodge", "footstep": "step"}
-SILENT = {"slowmo", "hitstop"}
+SILENT = {"slowmo", "hitstop", "undone"}
 WEIGHED = {"step", "land", "whoosh"}  # light or heavy by who does it, if "weapons" says so
 BLOWS = {"hit", "block", "launcher", "slam", "smash", "ko", "grab"}
 # How far the music steps back (dB) and for how long (s), at full power.
-DUCK = {"hit": (4, .25), "launcher": (4, .3), "slam": (6, .5), "smash": (10, .9), "ko": (12, 1.3), "full": (6, .7), "clash": (4, 0), "charge": (3, 0), "win": (12, 3)}
+DUCK = {"hit": (4, .25), "launcher": (4, .3), "slam": (6, .5), "smash": (10, .9), "ko": (12, 1.3), "full": (6, .7), "clash": (4, 0), "charge": (3, 0), "win": (12, 3),
+        "transform": (9, 1.0), "lance": (6, .5), "shut": (8, .7), "whip": (6, .5)}
 cache = {}
 
 

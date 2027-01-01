@@ -22,6 +22,8 @@ void fragment() {
 	c = c * fres * 0.72 + vec3(0.004, 0.006, 0.005);
 	c += vec3(0.10, 0.11, 0.08) * smoothstep(0.72, 0.80, noise3(vec3(w.x * 0.35, w.z * 3.0, time * 0.4))) * 0.35;
 	c = mix(c, haze_at(vec3(w.x, -4.0, w.z)) * 0.9, haze_much(w) * 0.85);
+	// no edge where it ends: the far water is fog
+	c = mix(c, sky_at(behind(vec3(w.x, w.y + 1.0, w.z), CAMERA_POSITION_WORLD), time), smoothstep(-14.0, -70.0, w.z));
 	ALBEDO = c;
 	ALPHA = 1.0;
 }

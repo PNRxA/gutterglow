@@ -597,6 +597,201 @@
     "light/pickup"
    ]
   },
+  "big/transform": {
+   "category": "big",
+   "use": "a fighter becomes a wight",
+   "files": [
+    "res://assets/audio/big/transform_01.ogg",
+    "res://assets/audio/big/transform_02.ogg"
+   ],
+   "seconds": [
+    1.9374,
+    1.9374
+   ],
+   "volume_db": 0,
+   "loop": false,
+   "prompt": "Something far too large forces its way out of a small dry wooden shell: a rising strain of cracking timber and tightening wire, then one deep splitting snap with a low electric boom. Dry close recording, starts instantly, silent background, no music, no voice, no breath.",
+   "made_from": [
+    "big/transform",
+    "wight/imago_unfold",
+    "wight/vane_creak"
+   ]
+  },
+  "wight/vane_creak": {
+   "category": "wight",
+   "use": "Vane as a wight sways",
+   "files": [
+    "res://assets/audio/wight/vane_creak_01.ogg",
+    "res://assets/audio/wight/vane_creak_02.ogg",
+    "res://assets/audio/wight/vane_creak_03.ogg"
+   ],
+   "seconds": [
+    1.8119,
+    2.1012,
+    1.7969
+   ],
+   "volume_db": -7,
+   "loop": false,
+   "prompt": "A very tall thin wooden mast and a taut steel wire creak slowly as they lean in still air, hollow and lonely, one long slow creak. Dry close recording, starts instantly, silent background, no music, no voice, no breath.",
+   "made_from": [
+    "wight/vane_creak"
+   ]
+  },
+  "wight/vane_gone": {
+   "category": "wight",
+   "use": "Vane as a wight is somewhere else",
+   "files": [
+    "res://assets/audio/wight/vane_gone_01.ogg",
+    "res://assets/audio/wight/vane_gone_02.ogg",
+    "res://assets/audio/wight/vane_gone_03.ogg"
+   ],
+   "seconds": [
+    0.5069,
+    0.6466,
+    0.6466
+   ],
+   "volume_db": -5,
+   "loop": false,
+   "prompt": "A long silk sheet is snatched away in an instant, sucked inward with a tiny glassy tick at the end, leaving nothing. Dry close recording, starts instantly, silent background, no music, no voice, no breath.",
+   "made_from": [
+    "wight/vane_gone"
+   ]
+  },
+  "wight/vane_lance": {
+   "category": "wight",
+   "use": "the long needle",
+   "files": [
+    "res://assets/audio/wight/vane_lance_01.ogg",
+    "res://assets/audio/wight/vane_lance_02.ogg"
+   ],
+   "seconds": [
+    0.759,
+    0.7713
+   ],
+   "volume_db": 0,
+   "loop": false,
+   "prompt": "An enormous steel needle shoots out a long way and stops dead, a sharp ringing metallic thrust, the steel rod keeps humming and quivering. Dry close recording, starts instantly, silent background, no music, no voice, no breath.",
+   "made_from": [
+    "hit/heavy",
+    "wight/vane_lance"
+   ]
+  },
+  "wight/imago_unfold": {
+   "category": "wight",
+   "use": "Imago's wings come out",
+   "files": [
+    "res://assets/audio/wight/imago_unfold_01.ogg",
+    "res://assets/audio/wight/imago_unfold_02.ogg"
+   ],
+   "seconds": [
+    1.9017,
+    1.7969
+   ],
+   "volume_db": -3,
+   "loop": false,
+   "prompt": "Enormous wet leathery paper wings unfold in jerks out of a dry brittle husk, crackling parchment, sticky peeling, a last wide flap. Dry close recording, starts instantly, silent background, no music, no voice, no breath.",
+   "made_from": [
+    "wight/imago_unfold"
+   ]
+  },
+  "wight/imago_flutter": {
+   "category": "wight",
+   "use": "flutter of the great wings",
+   "files": [
+    "res://assets/audio/wight/imago_flutter_01.ogg",
+    "res://assets/audio/wight/imago_flutter_02.ogg",
+    "res://assets/audio/wight/imago_flutter_03.ogg"
+   ],
+   "seconds": [
+    1.303,
+    0.9651,
+    1.0785
+   ],
+   "volume_db": -5,
+   "loop": false,
+   "prompt": "Giant moth wings beating very fast and unevenly, dry papery dusty flutter, close, nervous, stops and starts again. Dry close recording, starts instantly, silent background, no music, no voice, no breath.",
+   "made_from": [
+    "wight/imago_flutter"
+   ]
+  },
+  "wight/imago_shut": {
+   "category": "wight",
+   "use": "the wings shut like a mouth",
+   "files": [
+    "res://assets/audio/wight/imago_shut_01.ogg",
+    "res://assets/audio/wight/imago_shut_02.ogg"
+   ],
+   "seconds": [
+    0.4971,
+    0.4971
+   ],
+   "volume_db": 1,
+   "loop": false,
+   "prompt": "Two huge heavy leathery wings clap shut like a book, a deep soft muffled thud with a papery crunch. Dry close recording, starts instantly, silent background, no music, no voice, no breath.",
+   "made_from": [
+    "wight/imago_shut",
+    "wight/imago_unfold"
+   ]
+  },
+  "wight/fray_rattle": {
+   "category": "wight",
+   "use": "bones push out of the back",
+   "files": [
+    "res://assets/audio/wight/fray_rattle_01.ogg",
+    "res://assets/audio/wight/fray_rattle_02.ogg",
+    "res://assets/audio/wight/fray_rattle_03.ogg"
+   ],
+   "seconds": [
+    1.0536,
+    1.1484,
+    0.9509
+   ],
+   "volume_db": -4,
+   "loop": false,
+   "prompt": "A long string of dry bones and wooden beads rattles and snaps straight one piece after another, quick hollow clicks running from low to high. Dry close recording, starts instantly, silent background, no music, no voice, no breath.",
+   "made_from": [
+    "wight/fray_rattle"
+   ]
+  },
+  "wight/fray_skitter": {
+   "category": "wight",
+   "use": "many legs in a burst",
+   "files": [
+    "res://assets/audio/wight/fray_skitter_01.ogg",
+    "res://assets/audio/wight/fray_skitter_02.ogg",
+    "res://assets/audio/wight/fray_skitter_03.ogg"
+   ],
+   "seconds": [
+    0.921,
+    0.9509,
+    0.8661
+   ],
+   "volume_db": -6,
+   "loop": false,
+   "prompt": "Many hard pointed legs skitter very fast over wet stone for a moment and stop dead, sharp dry ticking. Dry close recording, starts instantly, silent background, no music, no voice, no breath.",
+   "made_from": [
+    "wight/fray_skitter"
+   ]
+  },
+  "wight/fray_whip": {
+   "category": "wight",
+   "use": "the bone whip",
+   "files": [
+    "res://assets/audio/wight/fray_whip_01.ogg",
+    "res://assets/audio/wight/fray_whip_02.ogg"
+   ],
+   "seconds": [
+    0.8403,
+    0.8813
+   ],
+   "volume_db": 0,
+   "loop": false,
+   "prompt": "A heavy whip made of bone links lashes out with a hard crack, then rattles tight around something in three quick turns. Dry close recording, starts instantly, silent background, no music, no voice, no breath.",
+   "made_from": [
+    "wight/fray_rattle",
+    "wight/fray_whip"
+   ]
+  },
   "weapon/pole_clatter": {
    "category": "weapon",
    "use": "pole knocks or falls",

@@ -75,6 +75,10 @@ trait Style {
 
 Beats (video seconds): 0 opening, 2.8 both run for the light, 5.1 and 5.4 poke/block, 6.1 haymaker misses, 6.4 launcher, 7.1 / 7.5 / 8.0 air combo, 8.3 on the ground, 9.8 grab, 10.7 and 11.3 slams, 11.9 haymaker, 13.0 light rains, 14.9 clash, 16.2 Brunt is full, 16.4-17.1 transformation (held pose, fill 1.0-1.12), then charge to 1.3 with slow motion, 18.5 smash (back to 1.0), 19.9 KO, 20.8 winner, 22.6 end. `Fight::change`, `charge`, `ko` hold the exact action times.
 
+## The reel of wights
+
+`forms.rs` is a second, shorter film (`--scene=forms`): each fighter in turn becomes a wight, then all four. `Reel` is used like `Show`. Every frame has all four in the order of `NAMES`; those who are not in the scene are `gone`. New for styles: `Body::wight` (0..1 if the game decides it, else `None`), `held` (seconds since it was whole), `act` and `aim` (its own attack, 0..1, and the place it is for), `Frame::ghosts` (shapes left behind: the body as it was, and its age). `LOCK=file LP_NUM_THREADS=2` lets two renders run side by side.
+
 ## `events.json`
 
-`{duration, half_width, weapons: ["pole","fist"], events: [{t, kind, fighter, power, x, y, dur?}]}`, t in video seconds. Kinds: step jump land dash skid whoosh hit block grab slam dodge pickup fill full spill clash charge launch launcher smash ko win slowmo hitstop transform cloth clatter creak. `dur` on charge, slowmo, hitstop, transform. For blows `fighter` is the one who strikes.
+`{duration, half_width, weapons: ["pole","fist"], events: [{t, kind, fighter, power, x, y, dur?}]}`, t in video seconds. Kinds: step jump land dash skid whoosh hit block grab slam dodge pickup fill full spill clash charge launch launcher smash ko win slowmo hitstop transform cloth clatter creak; for wights sway blink lance, unfold flutter shut, rattle skitter whip, undone (silent: somebody is used up). `dur` on charge, slowmo, hitstop, transform. For blows `fighter` is the one who strikes.

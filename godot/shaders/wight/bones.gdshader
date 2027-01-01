@@ -9,6 +9,7 @@ uniform float shown = 0.0;
 uniform float hurt = 0.0;
 uniform float wight = 0.0;
 uniform float time = 0.0;
+uniform float shape_only = 0.0;
 varying float deep;
 varying vec2 kind;
 
@@ -32,6 +33,6 @@ void fragment() {
 	vec3 c = h * (0.35 + 1.1 * face) + mix(h, vec3(1.0, 0.96, 0.88), 0.65) * smoothstep(0.55, 1.0, face) * (1.0 + 0.6 * beat);
 	c *= mix(0.22, 1.0, max(nearer, 1.0 - trunk));
 	c *= mix(1.0, 0.62, (1.0 - trunk) * wight);
-	ALBEDO = c;
-	ALPHA = clamp(shown * 1.3, 0.0, 1.0) * mix(1.0, 0.75, (1.0 - trunk) * wight);
+	ALBEDO = mix(c, vec3(0.002), shape_only);
+	ALPHA = shape_only > 0.5 ? 1.0 : clamp(shown * 1.3, 0.0, 1.0) * mix(1.0, 0.75, (1.0 - trunk) * wight);
 }

@@ -8,6 +8,7 @@ use gutterglow_stage::{Quat, Vec3, vec3};
 
 use super::data::Extra;
 use super::figure::{Rgb, Skin, hue, jerk, rgb};
+use super::forms::{Growth, of};
 use super::stage::{curve, sag};
 use crate::kit::{Layer, Tris};
 
@@ -85,7 +86,7 @@ fn sliver(l: &mut Tris, at: Vec3, x: Vec3, y: Vec3, r: f32, bend: f32, w: f32, c
             at + (x * a.sin() + y * (a.cos() - 1.0)) * (r / bend.max(0.1) * 2.0)
                 + (x * a.sin() + y * a.cos()) * q
         };
-        let t = w * (u * std::f32::consts::PI).sin().powf(0.8) * (1.15 - 0.5 * u);
+        let t = w * (u * std::f32::consts::PI).sin().max(0.0).powf(0.8) * (1.15 - 0.5 * u);
         l.vertex(o(-t), Vec3::Z, c, (u, k + 0.012));
         l.vertex(o(t * 0.6), Vec3::Z, c, (u, k + 0.988));
     }
@@ -187,6 +188,8 @@ pub struct Fx {
     pub hot: Layer,
     /// black, and other things that cover
     pub ink: Layer,
+    /// solid things that grow out of a wight
+    pub flesh: Layer,
     pub calm: bool,
 }
 
@@ -207,7 +210,11 @@ impl Fx {
                 continue;
             }
             self.heart(cast, s, v, f.t);
-            self.halo(cast, s, v, f.t);
+            self.grow(cast, s, v);
+            let strings = of(b.who).strings();
+            if strings || s.wight < 0.5 {
+                self.halo(cast, s, v, f.t);
+            }
             let flung = f.hits.iter().any(|h| {
                 f.fighters[h.hit.victim.min(f.fighters.len() - 1)].who == b.who
                     && matches!(h.hit.kind, Kind::Hit | Kind::Launcher | Kind::Smash)
@@ -215,7 +222,9 @@ impl Fx {
             if flung {
                 self.wake(&x[b.who], s, v, f.t);
             }
-            self.fingers(cast, &x[b.who], s, v, f.t);
+            if strings || s.wight < 0.5 {
+                self.fingers(cast, &x[b.who], s, v, f.t);
+            }
             self.loose(cast, &x[b.who], s, v, f.t);
         }
         for r in &f.ribbons {
@@ -231,6 +240,20 @@ impl Fx {
             self.apart(cast, &x[0], &skins[0], p, a, v);
         }
         for (e, a) in &f.events {
+            if e.kind == "undone" {
+                // somebody is used up: nothing but black scraps and a few threads comes down
+                let n = 30;
+                self.scraps(e.at, Vec3::Y * 2.0, *a, n, (e.t * 311.0) as u32, 1.5, v);
+                self.scraps(
+                    e.at - Vec3::Y * 0.5,
+                    Vec3::Y * 1.0,
+                    *a * 0.8,
+                    n,
+                    (e.t * 353.0) as u32,
+                    1.5,
+                    v,
+                );
+            }
             if ["land", "skid", "dash", "slam", "launch", "step"].contains(&e.kind) {
                 self.dust(
                     e.at,
@@ -244,8 +267,28 @@ impl Fx {
         if fight {
             self.moths(skins, cast, v, f.t);
         }
+        self.flesh.flush();
         self.ink.flush();
         self.hot.flush();
+    }
+
+    /// What the form adds to the body.
+    pub fn grow(&mut self, cast: &Cast, s: &Skin, v: &View) {
+        let (Some(b), Some(st)) = (&s.body, &s.state) else {
+            return;
+        };
+        if st.wight < 0.02 {
+            return;
+        }
+        let mut g = Growth {
+            flesh: &mut self.flesh.tris,
+            hot: &mut self.hot.tris,
+            v: *v,
+            w: b.world,
+            hue: hue(b.who, 0.0, 1.0),
+            ghost: st.ghost,
+        };
+        of(b.who).grow(&cast.models[b.who], s, st, &mut g);
     }
 
     fn heart(&mut self, cast: &Cast, s: &Skin, v: &View, t: f32) {
@@ -281,7 +324,7 @@ impl Fx {
         );
         // the haze round him takes the colour
         let mid = s.heart(m) - to * 0.8;
-        let r = k * (1.5 + 0.5 * s.over + 1.3 * s.wight);
+        let r = k * (1.5 + 0.5 * s.over + 0.8 * s.wight);
         sprite(
             &mut self.hot.tris,
             mid,
@@ -289,7 +332,7 @@ impl Fx {
             v.up * r,
             rgb(
                 hue(b.who, 0.3, s.wight),
-                0.030 * smooth(0.1, 1.0, b.fill) + 0.035 * s.wight,
+                0.030 * smooth(0.1, 1.0, b.fill) + 0.012 * s.wight,
             ),
             kind::SOFT,
         );
@@ -522,7 +565,7 @@ impl Fx {
     /// In overdraft veins lift off the skin and wave; on the wight they stand away from it.
     fn loose(&mut self, cast: &Cast, x: &Extra, s: &Skin, v: &View, t: f32) {
         let Some(b) = &s.body else { return };
-        let on = (0.5 * s.over).max(s.wight);
+        let on = (0.5 * s.over).max(s.wight * of(b.who).loose());
         if on < 0.05 {
             return;
         }
