@@ -11,6 +11,7 @@ use godot::classes::{
 };
 use godot::obj::{EngineEnum, NewAlloc, NewGd};
 use godot::prelude::*;
+use gutterglow_stage::forms::Reel;
 use gutterglow_stage::show::{Body, Cast, Frame, Sampling, Show};
 use gutterglow_stage::{Affine3A, Vec3, lineup};
 
@@ -54,6 +55,7 @@ impl Args {
                         "fight" => Scene::Fight,
                         "lineup" => Scene::Lineup,
                         "sheet" => Scene::Sheet,
+                        "forms" => Scene::Forms,
                         _ => return Err(format!("no scene {v}")),
                     }
                 }
@@ -82,6 +84,7 @@ struct Run {
     args: Args,
     cast: Cast,
     show: Option<Show>,
+    reel: Option<Reel>,
     style: Box<dyn Style>,
     root: Gd<Node3D>,
     camera: Gd<Camera3D>,
@@ -162,7 +165,12 @@ impl INode3D for GutterglowDemo {
             r.n += 1;
         } else {
             // live: round and round
-            let end = r.show.as_ref().map_or(1.0, |s| s.duration);
+            let end = r
+                .show
+                .as_ref()
+                .map(|s| s.duration)
+                .or(r.reel.as_ref().map(|s| s.duration))
+                .unwrap_or(1.0);
             self.clock = (self.clock + dt as f32) % end;
             r.draw(self.clock);
         }
@@ -178,10 +186,15 @@ impl GutterglowDemo {
             FileAccess::get_file_as_bytes(&format!("res://assets/fighters/{n}.ggf")).to_vec()
         })?;
         let show = (args.scene == Scene::Fight).then(|| Show::new(&cast));
-        let times = if args.scene != Scene::Fight {
+        let reel = (args.scene == Scene::Forms).then(|| Reel::new(&cast));
+        let length = show
+            .as_ref()
+            .map(|s| s.duration)
+            .or(reel.as_ref().map(|s| s.duration));
+        let times = if length.is_none() {
             vec![0.0]
         } else if args.times.is_empty() {
-            let to = args.to.unwrap_or(show.as_ref().map_or(0.0, |s| s.duration));
+            let to = args.to.or(length).unwrap_or(0.0);
             (0..((to - args.from) * args.fps).round() as usize)
                 .map(|i| args.from + i as f32 / args.fps)
                 .collect()
@@ -218,6 +231,10 @@ impl GutterglowDemo {
                 std::fs::write(o.join("events.json"), s.events_json())
                     .map_err(|e| e.to_string())?;
             }
+            if let Some(s) = &reel {
+                std::fs::write(o.join("events.json"), s.events_json())
+                    .map_err(|e| e.to_string())?;
+            }
             let (tx, rx) = sync_channel::<Picture>(4);
             send = Some(tx);
             writer = Some(std::thread::spawn(move || {
@@ -228,7 +245,15 @@ impl GutterglowDemo {
                 }
             }));
         }
-        let first = scene(&args, &cast, show.as_ref(), times[0], style.sampling()).0;
+        let first = scene(
+            &args,
+            &cast,
+            show.as_ref(),
+            reel.as_ref(),
+            times[0],
+            style.sampling(),
+        )
+        .0;
         let mut figures = vec![];
         for b in &first.fighters {
             let material = style.material(b.who, &cast);
@@ -249,6 +274,7 @@ impl GutterglowDemo {
             args,
             cast,
             show,
+            reel,
             style,
             root,
             camera,
@@ -288,7 +314,17 @@ impl GutterglowDemo {
 }
 
 /// The moment to draw, and the bodies a sixtieth of a second earlier.
-fn scene(a: &Args, cast: &Cast, show: Option<&Show>, t: f32, s: Sampling) -> (Frame, Vec<Body>) {
+fn scene(
+    a: &Args,
+    cast: &Cast,
+    show: Option<&Show>,
+    reel: Option<&Reel>,
+    t: f32,
+    s: Sampling,
+) -> (Frame, Vec<Body>) {
+    if let Some(r) = reel {
+        return (r.frame(t), vec![]);
+    }
     match (a.scene, show) {
         (Scene::Fight, Some(show)) => {
             let mut f = show.frame(t, s);
@@ -329,6 +365,7 @@ impl Run {
             &self.args,
             &self.cast,
             self.show.as_ref(),
+            self.reel.as_ref(),
             t,
             self.style.sampling(),
         );

@@ -16,6 +16,7 @@ fn still(fighters: Vec<Body>, eye: Eye) -> Frame {
         events: vec![],
         ribbons: vec![],
         blast: None,
+        ghosts: vec![],
         eye,
     }
 }

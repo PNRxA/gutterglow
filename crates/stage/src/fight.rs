@@ -119,7 +119,7 @@ pub struct Clock {
 const CREEP: f32 = 0.03;
 impl Clock {
     /// `slow`: from, to (action time), speed.
-    fn new(stops: &[(f32, f32)], slow: &[(f32, f32, f32)]) -> Self {
+    pub fn new(stops: &[(f32, f32)], slow: &[(f32, f32, f32)]) -> Self {
         let mut spans: Vec<(f32, f32, f32)> = stops
             .iter()
             .map(|(t, d)| (*t, *t + d * CREEP, CREEP))

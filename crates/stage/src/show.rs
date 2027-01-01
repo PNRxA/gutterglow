@@ -103,6 +103,10 @@ impl Cast {
             hurt: 0.0,
             charge: 0.0,
             change: 0.0,
+            wight: None,
+            held: 9.0,
+            act: 0.0,
+            aim: Vec3::ZERO,
             airborne: fly,
             gone: false,
         }
@@ -132,6 +136,13 @@ pub struct Body {
     pub charge: f32,
     /// the transformation: 0 before, rises to 1 during the held pose (`Fight::change`), 1 ever after
     pub change: f32,
+    /// how far gone beyond overdraft, 0..1, if the game says so; `None`: the style works it out from the rest
+    pub wight: Option<f32>,
+    /// seconds since the wight was first whole
+    pub held: f32,
+    /// a wight's own attack, 0..1, and the place in the world it is meant for
+    pub act: f32,
+    pub aim: Vec3,
     pub airborne: bool,
     /// blown up at the border: not to be drawn any more (the driver hides it)
     pub gone: bool,
@@ -186,6 +197,8 @@ pub struct Frame {
     pub ribbons: Vec<Ribbon>,
     /// the blast at the border where somebody has gone out: place, seconds since
     pub blast: Option<(Vec3, f32)>,
+    /// where somebody has just been: the body as it was then, seconds since
+    pub ghosts: Vec<(Body, f32)>,
     pub eye: Eye,
 }
 
@@ -197,12 +210,12 @@ pub struct Sampling {
     pub hold_root: bool,
 }
 
-struct Step {
-    root: Vec3,
-    facing: f32,
-    pose: Pose,
-    bones: Vec<Affine3A>,
-    airborne: bool,
+pub(crate) struct Step {
+    pub root: Vec3,
+    pub facing: f32,
+    pub pose: Pose,
+    pub bones: Vec<Affine3A>,
+    pub airborne: bool,
 }
 
 /// One weapon stroke at fine steps.
@@ -225,13 +238,13 @@ pub struct Show {
 fn bump(s: (f32, f32), t: f32) -> f32 {
     smooth(s.0, s.0 + 0.08, t) * (1.0 - smooth(s.1, s.1 + 0.25, t))
 }
-fn world(root: Vec3, facing: f32) -> Affine3A {
+pub(crate) fn world(root: Vec3, facing: f32) -> Affine3A {
     Affine3A {
         matrix3: Mat3A::from_diagonal(vec3(facing, 1.0, 1.0)),
         translation: root.into(),
     }
 }
-fn blend(a: &Affine3A, b: &Affine3A, t: f32) -> Affine3A {
+pub(crate) fn blend(a: &Affine3A, b: &Affine3A, t: f32) -> Affine3A {
     Affine3A {
         matrix3: a.matrix3 * (1.0 - t) + b.matrix3 * t,
         translation: a.translation.lerp(b.translation, t),
@@ -470,6 +483,10 @@ impl Show {
             hurt,
             charge,
             change,
+            wight: None,
+            held: 9.0,
+            act: 0.0,
+            aim: Vec3::ZERO,
             airborne: a.airborne,
             gone: f == 0 && now > self.fight.ko.0 + 0.03,
         }
@@ -533,6 +550,7 @@ impl Show {
             ribbons,
             blast: Some((self.fight.ko.1, t - c.real(self.fight.ko.0)))
                 .filter(|b| b.1 >= 0.0 && b.1 < 2.0),
+            ghosts: vec![],
             eye: self.lens.at(t),
         }
     }

@@ -8,6 +8,7 @@ pub mod camera;
 pub mod chain;
 pub mod ease;
 pub mod fight;
+pub mod forms;
 pub mod lineup;
 pub mod mesh;
 pub mod others;
